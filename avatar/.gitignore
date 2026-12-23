@@ -6,3 +6,4 @@ photos/
 *.jpg
 *.jpeg
 *.heic
+__pycache__/
