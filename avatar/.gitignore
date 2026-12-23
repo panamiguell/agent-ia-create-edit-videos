@@ -1,0 +1,8 @@
+# Generados y personales: no van al repo
+cache/
+out/
+_private/
+photos/
+*.jpg
+*.jpeg
+*.heic
