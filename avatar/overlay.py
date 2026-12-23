@@ -44,12 +44,11 @@ def _probe(video: Path) -> dict:
     }
 
 
-def _run(cmd: list[str], stdin=None, log: Path | None = None) -> None:
-    with open(log, "wb") if log else subprocess.DEVNULL as err:  # type: ignore[arg-type]
-        r = subprocess.run(cmd, stdin=stdin, stdout=subprocess.DEVNULL, stderr=err)
+def _run(cmd: list[str], log: Path) -> None:
+    with open(log, "wb") as err:
+        r = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=err)
     if r.returncode != 0:
-        tail = log.read_text(errors="replace")[-600:] if log else ""
-        raise OverlayError(f"Falló ffmpeg ({cmd[0]}):\n{tail}")
+        raise OverlayError(f"Falló ffmpeg:\n{log.read_text(errors='replace')[-600:]}")
 
 
 def colocar(pos: str, vw: int, vh: int, aw: int, ah: int, margen: int, margen_v: int) -> tuple[int, int]:

@@ -19,6 +19,7 @@ python -m avatar render --mouth 0.6 --yaw 15
 python -m avatar talk --audio voz.wav       # video del avatar hablando (WebM con fondo transparente)
 python -m avatar talk --audio voz.mp3 --bg "#1B2340"   # MP4 con fondo de color
 python -m avatar talk --seconds 6           # demo sin audio (habla sintética)
+python -m avatar overlay salidas/video.mp4  # avatar hablando sobre un video (de videoia crear/editar)
 ```
 
 Los resultados caen en `avatar/out/` (ignorado por git). `--size 1080x1280 --ss 2` para calidad final,
@@ -35,12 +36,17 @@ Los resultados caen en `avatar/out/` (ignorado por git). `--size 1080x1280 --ss 
    deterministas. `ffmpeg` codifica el video.
 5. `photo.py` + `cli.py`: sugerir un perfil desde una foto y la línea de comandos.
 
+## Usarlo en un video del editor
+
+Ver [docs/usar-en-videos.md](docs/usar-en-videos.md) (pasos desde cero en Windows).
+
 ## Digitalizar a otra persona
 
 Ver [docs/digitalizar-a-otra-persona.md](docs/digitalizar-a-otra-persona.md).
 
 ## Documentación
 
+- [docs/usar-en-videos.md](docs/usar-en-videos.md): conectar el avatar al editor, primera prueba en Windows.
 - [docs/digitalizar-a-otra-persona.md](docs/digitalizar-a-otra-persona.md): crear un perfil nuevo (con o sin foto).
 - [docs/perfil-referencia.md](docs/perfil-referencia.md): todos los campos del YAML.
 - [docs/arquitectura-y-roadmap.md](docs/arquitectura-y-roadmap.md): decisiones, costos y próximas mejoras.

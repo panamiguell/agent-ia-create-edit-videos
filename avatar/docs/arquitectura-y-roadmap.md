@@ -23,7 +23,7 @@
 1. **MVP (hecho):** perfil YAML, avatar vóxel de Miguel, boca por audio, parpadeo, giro de cabeza, WebM con
    alfa, `from-photo` básico, pruebas.
 2. Parecido: afinar con las fotos de referencia (peinado degradado, nariz, mandíbula); variante con gafas.
-3. Integración con el editor de video (superponer el avatar en una esquina, subtítulos, cortes).
+3. Integración con el editor: `python -m avatar overlay` (hecho, paso aparte). Falta `videoia crear --avatar` y evitar choques con subtítulos.
 4. Fonemas reales (p. ej. alineación forzada con una librería conocida y fijada) para una boca más precisa.
 5. Más expresiones (cejas, sorpresa, énfasis) disparadas por marcas en el guion.
 6. Cuerpo con brazos/gestos simples y cambio de ropa por perfil.
