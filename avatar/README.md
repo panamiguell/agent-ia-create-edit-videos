@@ -3,7 +3,7 @@
 Un personaje 3D de bloques (estilo vóxel) que se parece a una persona real, se genera **solo con Python**
 y habla moviendo la boca según un audio. Sin GPU, sin servicios externos y sin descargar código de terceros.
 
-- **Barato de renderizar:** todo el banco de poses (15 bocas/giros + 3 parpadeos) sale en ~2 min en una laptop
+- **Barato de renderizar:** todo el banco de poses (15 bocas/giros + 3 parpadeos) sale en ~5 min en una laptop
   sin GPU y queda en caché; cada video después solo pega imágenes (segundos).
 - **Barato de mantener (tokens):** una persona = un archivo `profiles/<nombre>.yaml`. Hacer un video nuevo = un
   comando con un audio. No hace falta que ningún modelo "dibuje" nada.

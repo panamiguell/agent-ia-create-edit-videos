@@ -64,7 +64,7 @@ DEFAULTS: dict = {
     "glasses": {"enabled": False, "color": "#16161A", "width": 1.0, "height": 1.0},
     "render": {
         "style": "voxel",  # voxel (barato, estilo bloques) | smooth (suave, más lento)
-        "voxel_size": 0.04,  # más chico = más detalle y más costo
+        "voxel_size": 0.022,  # más chico = más detalle y más costo (0.036 = bloques grandes)
     },
     "body": {
         "shoulder_width": 1.0,

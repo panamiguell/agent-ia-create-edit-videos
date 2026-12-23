@@ -34,5 +34,5 @@ Itera hasta que se parezca; luego `python -m avatar talk --profile ana --audio v
 ## Trucos
 
 - Los colores se leen mejor con luz pareja; si la foto salió muy clara/oscura, corrige `skin.tone` a ojo.
-- `render.voxel_size` más pequeño (0.03) = más detalle y más costo; más grande (0.05) = más "bloques".
+- `render.voxel_size` (por defecto 0.022): más pequeño (0.018) = más detalle y más costo; más grande (0.036) = bloques grandes.
 - Si algo no se parece, cambia un valor a la vez y vuelve a correr `sheet`.

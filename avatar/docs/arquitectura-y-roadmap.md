@@ -3,7 +3,7 @@
 ## Decisiones
 
 - **Estilo vóxel:** pedido por Miguel para que sea fácil y barato de renderizar en un PC de 12 GB de RAM sin GPU.
-  Una imagen de 540x640 tarda ~7 s en CPU; el banco de poses se hace una vez y se cachea.
+  Una imagen de 540x640 tarda ~17 s en CPU con cubos de 0.022 (~7 s con 0.036); el banco de poses se hace una vez y se cachea.
 - **Todo en Python con numpy:** sin Blender, sin motores 3D, sin modelos de IA ni descargas de terceros.
 - **Perfil = datos, no código:** digitalizar a alguien es editar un YAML; el motor no cambia.
 - **Habla por energía del audio:** sin reconocimiento de fonemas (no depende de binarios externos). La boca
@@ -14,9 +14,9 @@
 
 | Tarea | Tiempo aprox. |
 |---|---|
-| Banco de poses 540x640 (una vez por perfil/tamaño) | ~2 min |
+| Banco de poses 540x640 (una vez por perfil/tamaño), cubos 0.022 | ~5 min |
 | Video de 60 s a 30 fps (composición + ffmpeg) | ~30–60 s |
-| Hoja de poses para revisar el parecido | ~15 s |
+| Hoja de poses para revisar el parecido (360x440) | ~30 s |
 
 ## Roadmap
 
