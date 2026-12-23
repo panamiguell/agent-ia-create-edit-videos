@@ -17,7 +17,9 @@ Python hace todo lo demás, localmente y gratis. Ver [docs/flujo-con-ia.md](docs
 winget install Gyan.FFmpeg
 py -m venv .venv ; .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-$env:PYTHONPATH = "src"          # o: pip install -e .
+pip install -r requirements-opcional.txt   # voz sintética gratuita (Piper)
+pip install -e .
+python -m videoia instalar-voz   # descarga la voz una vez (~63 MB)
 python -m videoia doctor         # revisa que todo esté listo
 python -m videoia crear guiones/primer-empleo-datos.yml
 ```

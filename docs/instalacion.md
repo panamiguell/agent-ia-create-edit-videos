@@ -18,13 +18,16 @@ python -m videoia doctor
 
 Opcionales (`pip install -r requirements-opcional.txt`):
 
-- `pyttsx3`: voz sintética offline con las voces de Windows (ver [voces.md](voces.md)).
+- `piper-tts`: **voz sintética recomendada**, gratis y offline (ver [voces.md](voces.md)); después `python -m videoia instalar-voz`.
+- `pyttsx3`: voz de Windows, más robótica.
 - `faster-whisper`: transcripción automática para subtítulos de tus grabaciones.
   Descarga un modelo (~500 MB) la primera vez.
 
-## Linux / macOS
+## macOS (Apple Silicon) y Linux
 
-`sudo apt install ffmpeg` (o `brew install ffmpeg`) y los mismos pasos de pip.
+`brew install ffmpeg` (o `sudo apt install ffmpeg`) y los mismos pasos de pip. El código no depende de
+Windows: ni rutas, ni voces del sistema, ni GPU. Si Miguel pasa a un Mac, el repo funciona igual.
+En Mac usa `python3 -m venv .venv && source .venv/bin/activate`.
 
 ## Fuente de los subtítulos
 

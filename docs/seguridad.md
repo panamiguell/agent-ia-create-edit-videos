@@ -6,6 +6,8 @@ Objetivo: que producir videos no ponga en riesgo tus cuentas ni tus archivos.
   Todo el código es de este repo y se puede leer entero (menos de 900 líneas).
 - **Dependencias mínimas y con versión fija:** `PyYAML`, `Pillow`, `numpy` (ver `requirements.txt`).
   Opcionales (`pyttsx3`, `faster-whisper`) en un archivo aparte; instálalas solo si las usas.
+- **Modelo de voz:** único archivo grande que se descarga (Piper, desde `huggingface.co/rhasspy/piper-voices`).
+  Es un modelo ONNX (datos, no código) y su SHA-256 está fijado en `tts.py`: si no coincide, se borra.
 - **ffmpeg:** instala el oficial (`winget install Gyan.FFmpeg`); se invoca siempre con lista de
   argumentos, nunca con `shell=True`.
 - **Nada sale de tu PC:** el modo base (`silencio`/`pyttsx3`) y la edición son 100 % locales.

@@ -68,3 +68,37 @@ def test_guion_valida(tmp_path):
     f.write_text("titulo: t\nescenas:\n  - {texto: x, tarjeta: {tipo: raro}}\n")
     with pytest.raises(GuionError):
         cargar_guion(f)
+
+
+def test_alinear_a_cuadros_son_cuadros_enteros_y_no_se_solapan():
+    from videoia.editar import alinear_a_cuadros
+
+    segs = alinear_a_cuadros([(0.013, 1.0), (0.99, 2.0), (3.0, 3.01)], 30)
+    for a, b in segs:
+        assert round(a * 30) == pytest.approx(a * 30) and round((b - a) * 30) == pytest.approx((b - a) * 30)
+    assert all(x[1] <= y[0] + 1e-9 for x, y in zip(segs, segs[1:]))
+    assert all(b > a for a, b in segs)
+
+
+def test_filtro_audio_concatena_todos_los_trozos():
+    from videoia.editar import filtro_audio
+
+    f = filtro_audio([(0, 1), (2, 3)], loudnorm=True)
+    assert "concat=n=2:v=0:a=1" in f and "loudnorm" in f
+
+
+def test_filtro_video_vertical_no_recorta_de_mas():
+    from videoia.editar import filtro_video
+
+    f = filtro_video(1.0, 1080, 1920, 1080, 1920, 30, 0.0, False)
+    assert f.startswith("crop=1080:1920,crop=1080:1920")
+    assert "ass=" not in f
+    assert "setpts=PTS+2.500000/TB,ass=sub.ass" in filtro_video(1.1, 1280, 720, 1080, 1920, 30, 2.5, True)
+
+
+def test_proveedor_auto_sin_voz_cae_a_silencio(monkeypatch, tmp_path):
+    from videoia import tts
+
+    monkeypatch.setattr(tts, "VOCES", tmp_path)
+    r = tts.resolver_proveedor({"proveedor": "auto", "voz": None})
+    assert r["proveedor"] == "silencio"

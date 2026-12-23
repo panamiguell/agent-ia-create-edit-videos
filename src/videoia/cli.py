@@ -24,7 +24,7 @@ def _doctor() -> int:
         except ImportError:
             print(f"FALTA {mod}: pip install -r requirements.txt")
             ok = False
-    for mod, para in (("pyttsx3", "voz sintética en Windows"), ("faster_whisper", "--transcribir")):
+    for mod, para in (("piper_tts", "voz sintética recomendada"), ("pyttsx3", "voz de Windows"), ("faster_whisper", "--transcribir")):
         try:
             __import__(mod)
             print(f"OK  {mod} (opcional, {para})")
@@ -51,12 +51,17 @@ def main(argv: list[str] | None = None) -> int:
     n = sub.add_parser("nuevo", help="copia la plantilla de guion")
     n.add_argument("nombre")
 
+    sub.add_parser("instalar-voz", help="descarga la voz gratuita de Piper (~63 MB, una vez)")
     sub.add_parser("voces", help="lista las voces del sistema (pyttsx3)")
     sub.add_parser("doctor", help="revisa que todo esté instalado")
 
     a = p.parse_args(argv)
     if a.cmd == "doctor":
         return _doctor()
+    if a.cmd == "instalar-voz":
+        from .tts import instalar_voz_piper
+        print(f"Lista: {instalar_voz_piper()}")
+        return 0
     if a.cmd == "voces":
         from .tts import listar_voces
         print("\n".join(listar_voces()))

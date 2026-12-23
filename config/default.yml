@@ -26,9 +26,10 @@ subtitulos:
   mayusculas: true
 
 voz:
-  proveedor: silencio       # silencio | pyttsx3 | espeak  (ver docs/voces.md)
-  voz: null                 # parte del nombre de la voz instalada, ej. "Sabina"
-  velocidad: 165            # palabras por minuto aprox.
+  proveedor: auto           # auto | piper | silencio | pyttsx3 | espeak  (ver docs/voces.md)
+  voz: null                 # piper: nombre de la voz (null = es_MX-ald-medium)
+  ritmo: 1.1                # piper: 1.0 normal, mayor = más lenta
+  velocidad: 165            # palabras por minuto (silencio/pyttsx3/espeak)
   pausa_entre_escenas: 0.25 # segundos
 
 edicion:                    # para `videoia editar`

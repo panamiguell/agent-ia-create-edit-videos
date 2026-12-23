@@ -1,3 +1,4 @@
 # Solo si las necesitas. Cada una activa una función extra.
-pyttsx3==2.99          # voz sintética offline en Windows (SAPI5)
+piper-tts==1.9.2       # voz sintética gratuita y offline (Windows, Mac, Linux) - RECOMENDADA
+pyttsx3==2.99          # voz de Windows (SAPI5), más robótica
 faster-whisper==1.2.1  # transcripción automática para subtítulos (descarga un modelo al primer uso)
