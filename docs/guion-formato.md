@@ -19,6 +19,9 @@ Cada escena dura lo que dura su voz (+ una pausa corta). Cambia de fondo en cada
 eso da el ritmo de "corte" típico de TikTok. Recomendación: 2–5 s por escena, 6–12 escenas,
 gancho en la primera.
 
+`fuente: {nombre, url, fecha}` (opcional, la llena `noticias guion`): si existe, `crear` escribe
+`salidas/<nombre>-descripcion.txt` con la fuente y el enlace. Una escena con la marca `[REVISAR]` impide crear el video.
+
 ## Tarjetas
 
 | `tipo` | Campos | Uso |

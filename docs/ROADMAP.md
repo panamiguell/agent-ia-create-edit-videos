@@ -6,6 +6,7 @@ Primero un MVP que saque videos, luego mejoras por iteraciones pequeñas.
 
 - [x] `crear`: guion YAML → video 1080×1920, voz, 5 tipos de tarjeta, subtítulos con palabra resaltada, barra de progreso.
 - [x] `editar`: corte de silencios, reencuadre 9:16, zoom alterno, audio normalizado, subtítulos remapeados.
+- [x] `noticias`: extractor de noticias de IA y datos (RSS/Atom, sin tokens) → borrador de guion con fuente y fecha.
 - [x] Caché de voz, `--previa`, `doctor`, pruebas automáticas, configuración en YAML.
 - Limitación conocida: sin voz real todavía (solo `silencio`; `pyttsx3` sin probar en Windows).
 
@@ -23,6 +24,7 @@ Primero un MVP que saque videos, luego mejoras por iteraciones pequeñas.
       una capa (clip con transparencia) sobre las escenas de `crear` y sobre `editar`.
 - [ ] Cortes por muletillas ("eh", "mmm") y marcar tomas repetidas usando la transcripción.
 - [ ] B-roll: imágenes/clips de IA por escena, con presupuesto mensual explícito.
+- [ ] Noticias: correr `actualizar` a diario (tarea programada de Windows), probar y ajustar las URLs de los feeds, fuentes en español.
 - [ ] Lote: varios guiones de una vez; calendario de publicación; plantilla de descripción y hashtags.
 - [ ] Medir qué funciona (retención por video) y retroalimentar los guiones.
 

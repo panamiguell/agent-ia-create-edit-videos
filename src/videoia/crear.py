@@ -7,6 +7,7 @@ from pathlib import Path
 from . import ffutil, tts
 from .config import cargar_config
 from .guion import Guion, cargar_guion
+from .noticias import descripcion_publicacion
 from .subtitulos import Palabra, estimar_palabras, generar_ass
 from .tarjetas import render_escena
 
@@ -89,6 +90,9 @@ def crear_video(ruta_guion: Path, salida: Path | None = None, previa: bool = Fal
         render_escena(plan[0]["escena"].tarjeta, 0, guion.titulo, cfg, guion.ruta.parent).save(
             salida.with_name(f"{salida.stem}-portada.png")
         )
+    if guion.fuente:  # texto listo para pegar en la descripción de la publicación
+        salida.with_name(f"{salida.stem}-descripcion.txt").write_text(
+            descripcion_publicacion(guion.fuente), encoding="utf-8")
     return salida
 
 
