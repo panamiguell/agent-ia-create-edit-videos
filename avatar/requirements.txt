@@ -1,6 +1,6 @@
 # Versiones fijas (librerías conocidas). ffmpeg se instala aparte en el sistema.
 numpy==2.5.3
-Pillow==13.0.0.post1
+Pillow==13.0.0
 PyYAML==6.0.3
 # Opcional, solo para detección automática de cara en `from-photo`:
 # opencv-python-headless==4.10.0.84

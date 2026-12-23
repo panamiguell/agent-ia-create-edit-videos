@@ -92,6 +92,17 @@ def cmd_talk(a) -> None:
     print(f"{res}  ({len(env)} cuadros, {time.time() - t:.0f} s en total)")
 
 
+def cmd_overlay(a) -> None:
+    from .overlay import overlay_avatar
+
+    prof = load_profile(a.profile)
+    video = Path(a.video)
+    out = Path(a.out) if a.out else video.with_name(f"{video.stem}_avatar.mp4")
+    t = time.time()
+    res = overlay_avatar(video, out, prof, a.pos, a.ancho, a.margen, a.margen_v, _size(a.size), a.ss)
+    print(f"Listo: {res}  ({time.time() - t:.0f} s)")
+
+
 def cmd_from_photo(a) -> None:
     from .photo import suggest_profile
 
@@ -139,6 +150,18 @@ def main(argv=None) -> None:
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--frames", default=None, help="carpeta donde conservar los PNG")
     p.set_defaults(fn=cmd_talk)
+
+    p = sub.add_parser("overlay", help="poner el avatar hablando sobre un video con voz")
+    p.add_argument("video", help="video de `videoia crear` o `videoia editar`")
+    p.add_argument("--profile", default="miguel")
+    p.add_argument("--pos", default="abajo-derecha", help="abajo-derecha|abajo-izquierda|arriba-derecha|arriba-izquierda")
+    p.add_argument("--ancho", type=float, default=0.30, help="ancho del avatar como fracción del video")
+    p.add_argument("--margen", type=int, default=24, help="margen lateral en px")
+    p.add_argument("--margen-v", type=int, default=0, dest="margen_v", help="margen vertical en px")
+    p.add_argument("--size", default="540x640", help="tamaño de los sprites (caché)")
+    p.add_argument("--ss", type=int, default=2)
+    p.add_argument("--out", default=None)
+    p.set_defaults(fn=cmd_overlay)
 
     p = sub.add_parser("from-photo", help="sugerir un perfil desde una foto local")
     p.add_argument("--photo", required=True)

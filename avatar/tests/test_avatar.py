@@ -1,4 +1,6 @@
 """Pruebas rápidas (sin GPU, sin red): ``python -m unittest discover avatar/tests``."""
+import shutil
+import subprocess
 import tempfile
 import unittest
 import wave
@@ -92,6 +94,30 @@ class AnimateTests(unittest.TestCase):
         self.assertEqual(plan, animate.plan_frames(env, 30))  # determinista
         self.assertIn("rest", {p["viseme"] for p in plan})
         self.assertTrue({"ah", "oh", "ee", "small"} & {p["viseme"] for p in plan})
+
+
+class OverlayTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("ffmpeg"), "falta ffmpeg")
+    def test_overlay_on_synthetic_video(self):
+        from avatar.overlay import colocar, overlay_avatar
+
+        self.assertEqual(colocar("abajo-derecha", 1080, 1920, 300, 400, 24, 0), (756, 1520))
+        with tempfile.TemporaryDirectory() as d:
+            src, dst = Path(d) / "in.mp4", Path(d) / "out.mp4"
+            subprocess.run(
+                ["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=0x223355:s=216x384:r=10:d=2",
+                 "-f", "lavfi", "-i", "sine=frequency=220:duration=2", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                 "-c:a", "aac", "-shortest", str(src)], check=True)
+            prof = load_profile("miguel")
+            prof["name"] = "test-overlay"
+            overlay_avatar(src, dst, prof, size=(108, 128), ss=1, verbose=False)
+            self.assertTrue(dst.exists() and dst.stat().st_size > 1000)
+            frame = Path(d) / "f.png"
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(dst), "-frames:v", "1", str(frame)], check=True)
+            px = Image.open(frame).convert("RGB")
+            self.assertNotEqual(px.getpixel((170, 340)), px.getpixel((5, 5)))  # el avatar tapa el fondo
+        shutil.rmtree(Path(animate.CACHE_DIR) / next(
+            (p.name for p in Path(animate.CACHE_DIR).glob("test-overlay-*")), "x"), ignore_errors=True)
 
 
 class PhotoTests(unittest.TestCase):
