@@ -1,0 +1,68 @@
+"""Lectura y validación de un guion YAML (ver docs/guion-formato.md)."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+TIPOS_TARJETA = {"titulo", "stat", "lista", "codigo", "imagen"}
+
+
+class GuionError(ValueError):
+    pass
+
+
+@dataclass
+class Escena:
+    texto: str
+    tarjeta: dict | None = None
+    audio: Path | None = None  # narración ya grabada o clonada (sustituye a la voz sintética)
+
+
+@dataclass
+class Guion:
+    titulo: str
+    escenas: list[Escena]
+    config: dict = field(default_factory=dict)
+    ruta: Path | None = None
+
+    @property
+    def slug(self) -> str:
+        base = self.ruta.stem if self.ruta else self.titulo
+        return "".join(c if c.isalnum() or c in "-_" else "-" for c in base.lower()).strip("-")
+
+
+def cargar_guion(ruta: Path) -> Guion:
+    ruta = Path(ruta)
+    datos = yaml.safe_load(ruta.read_text(encoding="utf-8"))
+    if not isinstance(datos, dict):
+        raise GuionError(f"{ruta}: el guion debe ser un mapa YAML con `titulo` y `escenas`")
+    escenas_raw = datos.get("escenas")
+    if not escenas_raw or not isinstance(escenas_raw, list):
+        raise GuionError(f"{ruta}: falta la lista `escenas`")
+    escenas = []
+    for i, e in enumerate(escenas_raw, 1):
+        if isinstance(e, str):  # atajo: una escena es solo texto
+            e = {"texto": e}
+        texto = (e.get("texto") or "").strip()
+        if not texto:
+            raise GuionError(f"{ruta}: la escena {i} no tiene `texto`")
+        tarjeta = e.get("tarjeta")
+        if tarjeta is not None:
+            if isinstance(tarjeta, str):
+                tarjeta = {"tipo": "titulo", "texto": tarjeta}
+            if tarjeta.get("tipo") not in TIPOS_TARJETA:
+                raise GuionError(
+                    f"{ruta}: escena {i}: tarjeta.tipo debe ser uno de {sorted(TIPOS_TARJETA)}"
+                )
+        audio = Path(e["audio"]) if e.get("audio") else None
+        if audio and not audio.is_absolute():
+            audio = ruta.parent / audio
+        escenas.append(Escena(texto, tarjeta, audio))
+    return Guion(
+        titulo=str(datos.get("titulo", ruta.stem)),
+        escenas=escenas,
+        config=datos.get("config") or {},
+        ruta=ruta,
+    )

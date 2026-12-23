@@ -1,0 +1,40 @@
+# Configuración por defecto. Cada guion puede sobrescribir cualquier valor
+# en su sección `config:`. Todo se puede cambiar sin tocar el código.
+marca: "@tu_canal"          # sello en la parte superior de cada escena
+
+video:
+  ancho: 1080
+  alto: 1920
+  fps: 30
+
+estilo:
+  fuente_ass: "Arial"       # nombre de la fuente de los subtítulos (debe estar instalada)
+  fuente_archivo: null      # ruta a un .ttf para las tarjetas; null = autodetectar
+  texto: "#FFFFFF"
+  acento: "#FACC15"
+  barra_progreso: true
+  fondos:                   # degradados (arriba, abajo); rotan por escena
+    - ["#0F172A", "#1E3A8A"]
+    - ["#111827", "#6D28D9"]
+    - ["#052E2B", "#0F766E"]
+    - ["#1F1235", "#BE185D"]
+
+subtitulos:
+  palabras_por_bloque: 3
+  tamano: 96
+  margen_inferior: 380
+  mayusculas: true
+
+voz:
+  proveedor: silencio       # silencio | pyttsx3 | espeak  (ver docs/voces.md)
+  voz: null                 # parte del nombre de la voz instalada, ej. "Sabina"
+  velocidad: 165            # palabras por minuto aprox.
+  pausa_entre_escenas: 0.25 # segundos
+
+edicion:                    # para `videoia editar`
+  umbral_silencio_db: -35
+  pausa_minima: 0.35        # silencios más largos que esto se cortan
+  relleno: 0.08             # segundos que se conservan alrededor de cada corte
+  segmento_minimo: 0.30     # descarta trozos más cortos que esto (clics, tos)
+  zooms: [1.0, 1.14]        # se alternan en cada corte para dar ritmo
+  loudnorm: true

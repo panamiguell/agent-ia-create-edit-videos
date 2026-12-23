@@ -1,0 +1,27 @@
+# Plantilla de guion. Copia con: python -m videoia nuevo mi-video
+# Referencia completa: docs/guion-formato.md
+titulo: "TÍTULO DEL VIDEO"
+
+# config:            # opcional: sobrescribe config/default.yml solo para este video
+#   voz: {proveedor: pyttsx3, voz: "Sabina"}
+
+escenas:
+  - texto: "Gancho: una frase que haga que no deslicen en los primeros 2 segundos."
+    tarjeta: {tipo: titulo, texto: "GANCHO CORTO"}
+
+  - texto: "Primer punto, en una o dos frases cortas."
+    tarjeta: {tipo: lista, texto: "Tres cosas", items: ["Punto uno", "Punto dos", "Punto tres"]}
+
+  - texto: "Un dato o número que sorprenda."
+    tarjeta: {tipo: stat, valor: "3x", texto: "lo que sea que midas"}
+
+  - texto: "Un ejemplo de código o consulta, si aplica."
+    tarjeta:
+      tipo: codigo
+      texto: |
+        SELECT pais, COUNT(*)
+        FROM usuarios
+        GROUP BY pais;
+
+  - texto: "Cierre con una sola acción: sígueme, comenta, guarda."
+    tarjeta: {tipo: titulo, texto: "SÍGUEME PARA MÁS"}
