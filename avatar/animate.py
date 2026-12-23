@@ -22,7 +22,7 @@ from .sdf import hash01
 from .voxel import render_voxel
 
 CACHE_DIR = Path(__file__).parent / "cache"
-CODE_VERSION = "1"
+CODE_VERSION = "2"
 
 # Formas de boca (visemas simplificados). mouth_open 0..1, mouth_wide -1..1
 VISEMES = {

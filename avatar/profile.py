@@ -71,6 +71,8 @@ DEFAULTS: dict = {
         "neck": 1.0,
         "shirt_color": "#3F62D6",
         "shirt_style": "hoodie",  # hoodie | tshirt
+        "print": "none",  # estampado en el pecho: none | robot | bars
+        "print_color": "#FACC15",
     },
 }
 
@@ -123,6 +125,8 @@ def _validate_enums(d: dict) -> None:
         raise ValueError("ears.earring debe ser none, left, right o both")
     if d["render"]["style"] not in ("voxel", "smooth"):
         raise ValueError("render.style debe ser voxel o smooth")
+    if d["body"]["print"] not in ("none", "robot", "bars"):
+        raise ValueError("body.print debe ser none, robot o bars")
     if d["body"]["shirt_style"] not in ("hoodie", "tshirt"):
         raise ValueError("body.shirt_style debe ser hoodie o tshirt")
 

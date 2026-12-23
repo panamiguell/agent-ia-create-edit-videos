@@ -18,6 +18,28 @@ from .sdf import F, box, capsule, ellipsoid, smax, smin, sphere, sub, torus
 LAYERS = ["skin", "eyes", "hair", "brows", "shirt", "teeth", "tongue", "metal", "glasses", "hood"]
 L = {name: i for i, name in enumerate(LAYERS)}
 HEAD_PIVOT = (0.0, -0.45, -0.03)
+PRINT_TOP = -1.0  # y de la fila superior del estampado
+# Estampados originales (pixel-art). X = color del estampado.
+PRINTS = {
+    "robot": [  # un bot de datos sonriente
+        "...X...",
+        "...X...",
+        ".XXXXX.",
+        "XXoXoXX",
+        ".XXXXX.",
+        ".XoooX.",
+        ".XXXXX.",
+    ],
+    "bars": [  # gráfico de barras
+        ".......",
+        ".....X.",
+        ".....X.",
+        "..X..X.",
+        "..X.XX.",
+        "X.X.XX.",
+        "XXXXXXX",
+    ],
+}
 
 
 @dataclass
@@ -56,6 +78,7 @@ class Scene:
             "teeth": np.array(hex_to_rgb(P["mouth"]["teeth"]), F),
             "stubble": np.array(hex_to_rgb(P["facial_hair"]["color"]), F),
             "glasses": np.array(hex_to_rgb(P["glasses"]["color"]), F),
+            "print": np.array(hex_to_rgb(P["body"]["print_color"]), F),
         }
         self._build_static()
 
@@ -338,7 +361,7 @@ class BoundScene:
         if P["shirt_style"] == "hoodie":
             ring = torus(p, (0, -0.79, -0.05), 0.225 * nk, 0.075, axis="y")
             hood = ellipsoid(p, (0, -0.80, -0.20), (0.31 * nk, 0.13, 0.14))
-            cord = capsule((np.abs(p[0]), p[1], p[2]), (0.075, -0.80, 0.21), (0.085, -1.12, 0.30), 0.014)
+            cord = capsule((np.abs(p[0]), p[1], p[2]), (0.075, -0.80, 0.21), (0.085, -0.98, 0.29), 0.014)
             return np.minimum(smin(ring, hood, 0.08), cord)
         return torus(p, (0, -0.83, -0.04), 0.20 * nk, 0.04, axis="y")
 
@@ -354,6 +377,22 @@ class BoundScene:
         outer = s.ex * 1.05 + half[0]
         arm = capsule(ax, (outer, s.ey + 0.045, zf - 0.005), (0.452 * s.w, s.ey + 0.03, -0.05), 0.0085)
         return np.minimum(np.minimum(ring, bridge), arm)
+
+    def _print_mask(self, p):
+        """Dibujo de pixel-art en el pecho de la prenda (None si no hay)."""
+        B = self.s.prof["body"]
+        art = PRINTS.get(B["print"])
+        if art is None:
+            return None
+        cell = 0.042
+        h, w = len(art), len(art[0])
+        u = np.floor(p[0] / cell + w / 2.0).astype(int)
+        v = np.floor((PRINT_TOP - p[1]) / cell).astype(int)
+        ok = (u >= 0) & (u < w) & (v >= 0) & (v < h) & (p[2] > 0.05)
+        bits = np.array([[ch == "X" for ch in row] for row in art], bool)
+        out = np.zeros(p[0].shape, bool)
+        out[ok] = bits[v[ok], u[ok]]
+        return out
 
     # ------------------------------------------------------------ materiales
     def albedo(self, p, ids, nrm):
@@ -468,7 +507,11 @@ class BoundScene:
             col[m] = s.col["brow"]
         m = ids == L["shirt"]
         if m.any():
-            col[m] = s.col["shirt"]
+            c = np.tile(s.col["shirt"], (int(m.sum()), 1))
+            mask = self._print_mask(tuple(a[m] for a in p))
+            if mask is not None:
+                c[mask] = s.col["print"]
+            col[m] = c
         m = ids == L["hood"]
         if m.any():
             hp = tuple(a[m] for a in hl)

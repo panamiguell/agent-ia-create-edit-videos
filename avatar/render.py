@@ -18,8 +18,8 @@ LIGHT /= np.linalg.norm(LIGHT)
 OUTLINE = np.array([0.13, 0.07, 0.07], F)
 
 # Marco de la imagen en unidades de escena: centro y alto visible.
-FRAME_CENTER = (0.0, -0.30)
-FRAME_HEIGHT = 2.05
+FRAME_CENTER = (0.0, -0.40)
+FRAME_HEIGHT = 2.15
 BOX_MIN = np.array([-1.0, -1.7, -0.8], F)
 BOX_MAX = np.array([1.0, 0.85, 0.8], F)
 

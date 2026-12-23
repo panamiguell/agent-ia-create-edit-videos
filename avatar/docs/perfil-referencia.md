@@ -17,6 +17,6 @@ Todo lo que no pongas toma el valor por defecto (`avatar/profile.py → DEFAULTS
 | `facial_hair` | `stubble` (0..1), `color` |
 | `glasses` | `enabled`, `color`, `width`, `height` |
 | `render` | `style` (`voxel`/`smooth`), `voxel_size` |
-| `body` | `shoulder_width`, `neck`, `shirt_color`, `shirt_style` (`hoodie`/`tshirt`) |
+| `body` | `shoulder_width`, `neck`, `shirt_color`, `shirt_style` (`hoodie`/`tshirt`), `print` (`none`/`robot`/`bars`, estampado de pixel-art en el pecho), `print_color` |
 
 "Izquierda" en `earring` es la izquierda de la persona (a la derecha de la imagen de frente).
