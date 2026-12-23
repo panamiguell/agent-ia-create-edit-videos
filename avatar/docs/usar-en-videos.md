@@ -40,9 +40,11 @@ py -m venv .venv
 pip install -r requirements.txt
 pip install -r requirements-opcional.txt
 pip install -e .
-python -m videoia instalar-voz
 python -m videoia doctor
 ```
+
+`requirements-opcional.txt` instala la voz por defecto (Edge, voz Jorge): suena natural, **necesita internet** y envía
+el texto del guion a Microsoft. Ya **no hace falta** `instalar-voz`; Piper queda como respaldo offline (ver `docs/voces.md`).
 
 Si `Activate.ps1` dice que los scripts están deshabilitados: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 y repite. El avatar no necesita instalar nada más (usa numpy, Pillow y PyYAML, que ya vienen en `requirements.txt`).
@@ -51,7 +53,7 @@ Ejecuta siempre los comandos desde la carpeta del proyecto (`agent-ia-create-edi
 ## 3. Primera prueba con el avatar
 
 ```powershell
-# a) Video de prueba con voz sintética (el guion de ejemplo ya viene en el repo)
+# a) Video de prueba con la voz Jorge (el guion de ejemplo ya viene en el repo; requiere internet)
 python -m videoia crear guiones/primer-empleo-datos.yml
 
 # b) Ver el avatar (borrador, ~1 min): avatar\out\miguel_hoja.png
@@ -87,4 +89,5 @@ Con una grabación tuya: `python -m videoia editar entrada/grabacion.mp4` y lueg
   editor, por eso va en otro PR cuando estén unidos).
 - Subtítulos y avatar comparten la parte baja: si se pisan, sube el avatar con `--margen-v` o los subtítulos con
   `subtitulos.margen_inferior` en `config/default.yml`.
-- Hoy la boca sigue el volumen, no los fonemas; con la voz de Piper se ve bien, y se puede refinar.
+- Hoy la boca sigue el volumen, no los fonemas; con la voz Jorge se ve bien, y se puede refinar.
+- El saco morado se separa de los fondos con un contorno claro (`render.outline_color` en tu perfil).

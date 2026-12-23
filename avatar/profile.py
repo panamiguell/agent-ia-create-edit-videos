@@ -64,6 +64,8 @@ DEFAULTS: dict = {
     "glasses": {"enabled": False, "color": "#16161A", "width": 1.0, "height": 1.0},
     "render": {
         "style": "voxel",  # voxel (barato, estilo bloques) | smooth (suave, más lento)
+        "outline_color": "#211212",  # contorno de la silueta (claro si el fondo es oscuro/morado)
+        "outline_width": 2,  # grosor en px del sprite (540x640)
         "voxel_size": 0.022,  # más chico = más detalle y más costo (0.036 = bloques grandes)
     },
     "body": {

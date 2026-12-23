@@ -11,5 +11,5 @@ ears: {earring: left}
 hair: {style: short_messy, color: "#1B1716", height: 1.1, tufts: 18}
 facial_hair: {stubble: 0.45}
 glasses: {enabled: false}
-render: {style: voxel, voxel_size: 0.022}
+render: {style: voxel, voxel_size: 0.022, outline_color: "#F3EDFF", outline_width: 4}
 body: {shirt_color: "#6D3FC9", shirt_style: hoodie, print: robot, print_color: "#FACC15"}

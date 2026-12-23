@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image
 
 from . import render as R
+from .profile import hex_to_rgb
 from .scene import HEAD_PIVOT, L, LAYERS, Pose, Scene
 from .sdf import F, hash01
 
@@ -143,12 +144,14 @@ def render_voxel(
     pose: Pose | None = None,
     size: tuple[int, int] = (512, 640),
     ss: int = 2,
-    outline_px: float = 1.5,
+    outline_px: float | None = None,
     models: dict | None = None,
 ) -> Image.Image:
     """Cuadro RGBA con fondo transparente. ``models`` permite reusar el cuerpo voxelizado."""
     pose = pose or Pose()
     vox = scene.prof["render"]["voxel_size"]
+    if outline_px is None:
+        outline_px = scene.prof["render"]["outline_width"]  # px del sprite
     models = models if models is not None else {}
     if "body" not in models:
         models["body"] = voxelize(scene, Pose(), vox, "body")
@@ -175,11 +178,12 @@ def render_voxel(
     hit2 = hit.reshape(H, W)
     if outline_px > 0:
         ident = np.zeros(hit2.shape, np.int16)
-        edge = R.outline_mask(hit2, ident, t.reshape(H, W), np.zeros((H, W, 3), F), max(1, round(outline_px * ss * 0.6)), depth_thr=1e9, crease=-2)
+        edge = R.outline_mask(hit2, ident, t.reshape(H, W), np.zeros((H, W, 3), F), max(1, round(outline_px * ss)), depth_thr=1e9, crease=-2)
         edge &= R._dilate(hit2, 1)
     else:
         edge = np.zeros_like(hit2)
-    rgb = np.where(edge[..., None], R.OUTLINE[None, None, :], rgb)
+    oc = np.array(hex_to_rgb(scene.prof["render"]["outline_color"]), F)
+    rgb = np.where(edge[..., None], oc[None, None, :], rgb)
     alpha = (hit2 | edge).astype(F)
     img = np.concatenate([rgb * alpha[..., None], alpha[..., None]], -1)
     im = Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
