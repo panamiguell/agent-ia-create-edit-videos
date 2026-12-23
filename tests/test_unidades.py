@@ -100,5 +100,18 @@ def test_proveedor_auto_sin_voz_cae_a_silencio(monkeypatch, tmp_path):
     from videoia import tts
 
     monkeypatch.setattr(tts, "VOCES", tmp_path)
+    monkeypatch.setitem(__import__("sys").modules, "edge_tts", None)  # simula no instalado
+    monkeypatch.setitem(__import__("sys").modules, "piper_tts", None)
     r = tts.resolver_proveedor({"proveedor": "auto", "voz": None})
     assert r["proveedor"] == "silencio"
+
+
+def test_proveedor_auto_prefiere_edge(monkeypatch):
+    import sys
+    import types
+
+    from videoia import tts
+
+    monkeypatch.setitem(sys.modules, "edge_tts", types.ModuleType("edge_tts"))
+    assert tts.resolver_proveedor({"proveedor": "auto"})["proveedor"] == "edge"
+    assert tts.resolver_proveedor({"proveedor": "piper"})["proveedor"] == "piper"

@@ -1,4 +1,4 @@
-"""Voz sintética con caché. Proveedores: piper (recomendado), silencio, pyttsx3, espeak.
+"""Voz sintética con caché. Proveedores: edge (por defecto), piper (offline), silencio, pyttsx3, espeak.
 
 La caché (.cache/tts) evita volver a sintetizar escenas que no cambiaron.
 """
@@ -26,6 +26,7 @@ VOCES_PIPER = {
     },
 }
 VOZ_PIPER_DEFECTO = "es_MX-ald-medium"
+VOZ_EDGE_DEFECTO = "es-MX-JorgeNeural"
 
 
 class TTSError(RuntimeError):
@@ -108,7 +109,7 @@ def _piper(texto: str, destino: Path, cfg: dict) -> None:
         from piper_tts import PiperVoice, SynthesisConfig
     except ImportError as e:
         raise TTSError("Falta piper: pip install -r requirements-opcional.txt") from e
-    nombre = cfg.get("voz") or VOZ_PIPER_DEFECTO
+    nombre = cfg.get("piper") or VOZ_PIPER_DEFECTO
     modelo = VOCES / f"{nombre}.onnx"
     if not modelo.exists():
         raise TTSError(f"Falta la voz {nombre}. Instálala con: python -m videoia instalar-voz")
@@ -119,24 +120,57 @@ def _piper(texto: str, destino: Path, cfg: dict) -> None:
         _voz_piper_cargada[nombre].synthesize_wav(texto, w, syn_config=ajustes)
 
 
+def _edge(texto: str, destino: Path, cfg: dict) -> None:
+    """Voces neuronales de Microsoft Edge (gratis). OJO: envía el texto a Microsoft."""
+    import asyncio
+    import os
+
+    try:
+        import edge_tts
+    except ImportError as e:
+        raise TTSError("Falta edge-tts: pip install -r requirements-opcional.txt") from e
+    proxy = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
+    mp3 = destino.with_suffix(".mp3")
+    try:
+        asyncio.run(
+            edge_tts.Communicate(
+                texto, cfg.get("edge") or VOZ_EDGE_DEFECTO, rate=cfg.get("ritmo_edge", "+0%"), proxy=proxy
+            ).save(str(mp3))
+        )
+    except Exception as e:  # sin internet, servicio caído o bloqueado
+        raise TTSError(
+            f"No pude usar la voz de Edge ({type(e).__name__}). ¿Hay internet? "
+            "Alternativa offline: pon `voz.proveedor: piper` en config/default.yml"
+        ) from e
+    ffutil.ejecutar(["ffmpeg", "-hide_banner", "-y", "-loglevel", "error", "-i", str(mp3),
+                     "-ar", "24000", "-ac", "1", str(destino)])
+    mp3.unlink(missing_ok=True)
+
+
 def _auto(texto: str, destino: Path, cfg: dict) -> None:
     raise AssertionError("se resuelve en sintetizar()")
 
 
-PROVEEDORES = {"piper": _piper, "silencio": _silencio, "pyttsx3": _pyttsx3, "espeak": _espeak, "auto": _auto}
+PROVEEDORES = {"edge": _edge, "piper": _piper, "silencio": _silencio, "pyttsx3": _pyttsx3,
+               "espeak": _espeak, "auto": _auto}
 
 
 def resolver_proveedor(cfg_voz: dict) -> dict:
-    """`auto` usa Piper si está instalado con su voz; si no, avisa y usa `silencio`."""
+    """`auto`: Edge si está instalado; si no, Piper con su voz; si no, silencio (con aviso)."""
     if cfg_voz["proveedor"] != "auto":
         return cfg_voz
     try:
+        import edge_tts  # noqa: F401
+        return {**cfg_voz, "proveedor": "edge"}
+    except ImportError:
+        pass
+    try:
         import piper_tts  # noqa: F401
-        if (VOCES / f"{cfg_voz.get('voz') or VOZ_PIPER_DEFECTO}.onnx").exists():
+        if (VOCES / f"{cfg_voz.get('piper') or VOZ_PIPER_DEFECTO}.onnx").exists():
             return {**cfg_voz, "proveedor": "piper"}
     except ImportError:
         pass
-    print("AVISO: sin voz instalada, el video saldrá mudo. Instálala con: python -m videoia instalar-voz")
+    print("AVISO: sin voz instalada, el video saldrá mudo. Mira docs/voces.md")
     return {**cfg_voz, "proveedor": "silencio"}
 
 
@@ -155,7 +189,7 @@ def sintetizar(texto: str, cfg_voz: dict) -> Path:
     if prov not in PROVEEDORES:
         raise TTSError(f"Proveedor de voz desconocido: {prov}. Opciones: {sorted(PROVEEDORES)}")
     clave = hashlib.sha256(
-        f"{prov}|{cfg_voz.get('voz')}|{cfg_voz['velocidad']}|{cfg_voz.get('ritmo')}|{texto}".encode()
+        f"{prov}|{cfg_voz.get('voz')}|{cfg_voz.get('edge')}|{cfg_voz.get('piper')}|{cfg_voz.get('ritmo_edge')}|{cfg_voz['velocidad']}|{cfg_voz.get('ritmo')}|{texto}".encode()
     ).hexdigest()[:20]
     CACHE.mkdir(parents=True, exist_ok=True)
     destino = CACHE / f"{prov}-{clave}.wav"

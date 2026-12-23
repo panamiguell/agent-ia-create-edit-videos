@@ -24,7 +24,7 @@ def _doctor() -> int:
         except ImportError:
             print(f"FALTA {mod}: pip install -r requirements.txt")
             ok = False
-    for mod, para in (("piper_tts", "voz sintética recomendada"), ("pyttsx3", "voz de Windows"), ("faster_whisper", "--transcribir")):
+    for mod, para in (("edge_tts", "voz por defecto"), ("piper_tts", "voz offline"), ("pyttsx3", "voz de Windows"), ("faster_whisper", "--transcribir")):
         try:
             __import__(mod)
             print(f"OK  {mod} (opcional, {para})")

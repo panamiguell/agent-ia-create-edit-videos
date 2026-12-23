@@ -16,9 +16,10 @@ pip install -e .                    # así `python -m videoia` funciona desde cu
 python -m videoia doctor
 ```
 
-Opcionales (`pip install -r requirements-opcional.txt`):
+Para tener voz: `pip install -r requirements-opcional.txt` (instala todo lo siguiente; no hace falta nada más para la voz por defecto):
 
-- `piper-tts`: **voz sintética recomendada**, gratis y offline (ver [voces.md](voces.md)); después `python -m videoia instalar-voz`.
+- `edge-tts`: **voz por defecto** (Jorge), natural y gratis; necesita internet y envía el texto a Microsoft (ver [voces.md](voces.md)).
+- `piper-tts`: voz offline de respaldo; después `python -m videoia instalar-voz`.
 - `pyttsx3`: voz de Windows, más robótica.
 - `faster-whisper`: transcripción automática para subtítulos de tus grabaciones.
   Descarga un modelo (~500 MB) la primera vez.
