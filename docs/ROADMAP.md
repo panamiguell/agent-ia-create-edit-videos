@@ -19,7 +19,9 @@ Primero un MVP que saque videos, luego mejoras por iteraciones pequeñas.
 - [ ] Extractor de noticias de IA y datos desde fuentes confiables (hilo aparte, parte de la rama del PR #1).
 - [ ] Transcripción probada en la PC de Miguel (`--transcribir`) y tiempos por palabra reales.
 - [ ] Música de fondo con bajada automática bajo la voz (ducking).
-- [ ] Movimiento en las escenas (entrada de texto, zoom lento) sin encarecer el render.
+- [x] Movimiento en las escenas sin encarecer el render: motor `animado` (docs/escenas.md), ~0,5 s de render por segundo de video.
+- [ ] Más escenas: línea de tiempo, tabla que se llena, comparación lado a lado, objetos 3D propios (reutilizables).
+- [ ] Avatar como capa dentro del motor animado (hoy: `python -m avatar overlay` sobre el video terminado).
 - [ ] Plantillas de guion por tipo de video: tutorial, mito vs realidad, "aprende X en 60 s".
 
 ## Después (v0.3+)

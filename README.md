@@ -31,6 +31,7 @@ Para probar `editar` sin grabarte: `python scripts/generar_muestra.py` y luego
 
 - [ROADMAP](docs/ROADMAP.md): qué hay, qué sigue y qué falta decidir.
 - [Formato del guion](docs/guion-formato.md) y [tipos de tarjeta](docs/guion-formato.md#tarjetas).
+- [Escenas animadas](docs/escenas.md): motor con movimiento (chat que se escribe, gráficos, código, transiciones).
 - [Editar una grabación](docs/edicion.md).
 - [Voces](docs/voces.md): cómo pasar de voz de prueba a voz real.
 - [Flujo con IA y economía de tokens](docs/flujo-con-ia.md).
@@ -40,6 +41,8 @@ Para probar `editar` sin grabarte: `python scripts/generar_muestra.py` y luego
 
 ```
 src/videoia/     código (crear.py, editar.py, subtitulos.py, tarjetas.py, tts.py, ...)
+src/videoia/animado/  motor animado y biblioteca de escenas (ver docs/escenas.md)
+assets/fuentes/  fuentes con licencia libre (Anton, Barlow)
 config/          estilo y parámetros (default.yml)
 guiones/         un .yml por video
 docs/            guías en español

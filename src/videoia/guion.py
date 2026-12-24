@@ -6,7 +6,8 @@ from pathlib import Path
 
 import yaml
 
-TIPOS_TARJETA = {"titulo", "stat", "lista", "codigo", "imagen"}
+TIPOS_TARJETA = {"titulo", "stat", "lista", "codigo", "imagen"}  # motor estático
+TIPOS_ANIMADOS = TIPOS_TARJETA | {"chat", "barras", "mito", "vacia"}  # motor animado (docs/escenas.md)
 
 
 class GuionError(ValueError):
@@ -52,9 +53,9 @@ def cargar_guion(ruta: Path) -> Guion:
         if tarjeta is not None:
             if isinstance(tarjeta, str):
                 tarjeta = {"tipo": "titulo", "texto": tarjeta}
-            if tarjeta.get("tipo") not in TIPOS_TARJETA:
+            if tarjeta.get("tipo") not in TIPOS_ANIMADOS:
                 raise GuionError(
-                    f"{ruta}: escena {i}: tarjeta.tipo debe ser uno de {sorted(TIPOS_TARJETA)}"
+                    f"{ruta}: escena {i}: tarjeta.tipo debe ser uno de {sorted(TIPOS_ANIMADOS)}"
                 )
         audio = Path(e["audio"]) if e.get("audio") else None
         if audio and not audio.is_absolute():

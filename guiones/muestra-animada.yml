@@ -1,0 +1,55 @@
+# Muestra del motor animado: un tema de datos para principiantes.
+# Guía de escenas: docs/escenas.md
+titulo: "Tu primer proyecto de datos en 3 pasos"
+config:
+  motor: animado
+  marca: "@tu_canal"
+
+escenas:
+  - texto: "¿Quieres tu primer proyecto de datos y no sabes por dónde empezar? Te lo explico en tres pasos."
+    tarjeta: {tipo: titulo, texto: "TU PRIMER *PROYECTO* DE DATOS EN 3 PASOS", cubos: escalera}
+
+  - texto: "Primero, un mito: no necesitas ser un genio de las matemáticas. Necesitas curiosidad y practicar con datos reales."
+    tarjeta:
+      tipo: mito
+      texto: "*¿MITO O REALIDAD?*"
+      mito: "Tienes que ser genio de las matemáticas."
+      realidad: "Necesitas curiosidad y practicar con datos reales."
+
+  - texto: "Paso uno: pídele a una IA ideas de preguntas que puedas responder con datos públicos. Copia este mensaje."
+    tarjeta:
+      tipo: chat
+      texto: "PASO 1: PÍDELE *IDEAS* A LA IA"
+      etiqueta: "Copia este mensaje"
+      mensaje: "Dame tres preguntas que pueda responder con datos públicos de mi ciudad, para un proyecto de principiante."
+      resaltar: ["tres preguntas"]
+      modelo: "Tu IA favorita"
+
+  - texto: "Paso dos: consulta los datos. Con una sola consulta de SQL ya cuentas cuántos reportes hay por barrio."
+    tarjeta:
+      tipo: codigo
+      titulo: "PASO 2: *CONSULTA* CON SQL"
+      texto: |
+        SELECT barrio, COUNT(*) AS total
+        FROM reportes
+        GROUP BY barrio
+        ORDER BY total DESC;
+
+  - texto: "Paso tres: muéstralo en un gráfico simple. Quien lo vea lo entiende en cinco segundos."
+    tarjeta:
+      tipo: barras
+      titulo: "PASO 3: _MUÉSTRALO_ EN UN GRÁFICO"
+      etiqueta: "Datos de ejemplo"
+      datos: {Centro: 65, Oriente: 51, Norte: 42, Sur: 28}
+
+  - texto: "Son solo tres pasos, y te queda un proyecto listo para tu portafolio."
+    tarjeta: {tipo: stat, valor: "3", texto: "pasos y ya tienes un proyecto para mostrar"}
+
+  - texto: "Empieza hoy mismo: elige una pregunta, descarga datos públicos y haz tu primer gráfico."
+    tarjeta:
+      tipo: lista
+      texto: "PARA *EMPEZAR* HOY"
+      items: ["Elige una pregunta", "Descarga datos públicos", "Haz tu primer gráfico"]
+
+  - texto: "Sígueme y aprende datos e inteligencia artificial paso a paso."
+    tarjeta: {tipo: titulo, texto: "SÍGUEME PARA *MÁS*", cubos: torre}
