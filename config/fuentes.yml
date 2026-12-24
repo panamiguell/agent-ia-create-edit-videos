@@ -5,8 +5,8 @@
 #           prensa   = medio independiente (contrasta lo que dicen las primarias)
 #           educativa = divulgación y tutoriales
 # peso:     multiplica el puntaje de sus noticias (1.0 normal; sube/baja según tu confianza)
-# filtrar:  true = solo se guardan las noticias que mencionan una palabra de `palabras_clave`
-#           (para blogs generales que no son solo de IA/datos)
+# filtrar:  true (por defecto) = solo se guardan las noticias que pasan el filtro de `palabras_clave`.
+#           Pon `filtrar: false` solo en fuentes 100 % de IA/datos (laboratorios, blogs de datos).
 # activa:   false = se ignora sin borrarla
 # idioma:   idioma de los textos (el borrador de guion lo marca para que lo traduzcas/expliques)
 
@@ -17,23 +17,31 @@ ajustes:
   tiempo_espera_s: 20
   max_bytes_feed: 3000000
 
+# Filtro de tema: una noticia pasa si trae UNA palabra fuerte o DOS palabras débiles distintas
+# (título + resumen, palabras completas). Así "data" suelta en un reportaje no basta.
 palabras_clave:
-  ia: ["ai", "artificial intelligence", "machine learning", "llm", "language model",
-       "gpt", "openai", "anthropic", "gemini", "claude", "chatbot", "neural", "deep learning",
-       "generative", "agent", "agents", "copilot", "inteligencia artificial", "aprendizaje automático"]
-  datos: ["data", "analytics", "sql", "database", "dataset", "pipeline", "dashboard", "python",
-          "pandas", "spark", "warehouse", "lakehouse", "bi", "datos", "analítica"]
+  fuertes: ["ai", "artificial intelligence", "machine learning", "deep learning", "llm", "llms",
+            "language model", "language models", "gpt", "chatgpt", "openai", "anthropic", "claude",
+            "gemini", "chatbot", "chatbots", "neural network", "neural networks", "generative",
+            "copilot", "inteligencia artificial", "aprendizaje automático", "sql", "dataset",
+            "datasets", "data science", "data engineering", "data analytics", "analytics",
+            "database", "databases", "data warehouse", "lakehouse", "ciencia de datos", "analítica",
+            "base de datos", "bases de datos"]
+  debiles: ["data", "datos", "agent", "agents", "model", "models", "algorithm", "algorithms",
+            "python", "pandas", "spark", "pipeline", "dashboard", "automation", "robot", "robots",
+            "chip", "chips", "gpu", "gpus", "inference", "training", "open source"]
 
 fuentes:
-  - {id: openai, nombre: "OpenAI", url: "https://openai.com/news/rss.xml", tipo: primaria, categoria: ia, idioma: en, peso: 1.0}
-  - {id: deepmind, nombre: "Google DeepMind", url: "https://deepmind.google/blog/rss.xml", tipo: primaria, categoria: ia, idioma: en, peso: 1.0}
+  - {id: openai, nombre: "OpenAI", url: "https://openai.com/news/rss.xml", tipo: primaria, categoria: ia, idioma: en, peso: 1.0, filtrar: false}
+  - {id: deepmind, nombre: "Google DeepMind", url: "https://deepmind.google/blog/rss.xml", tipo: primaria, categoria: ia, idioma: en, peso: 1.0, filtrar: false}
   - {id: google-ai, nombre: "Google (IA)", url: "https://blog.google/technology/ai/rss/", tipo: primaria, categoria: ia, idioma: en, peso: 0.9}
-  - {id: huggingface, nombre: "Hugging Face", url: "https://huggingface.co/blog/feed.xml", tipo: primaria, categoria: ia, idioma: en, peso: 0.9}
-  - {id: microsoft-ai, nombre: "Microsoft (IA)", url: "https://blogs.microsoft.com/ai/feed/", tipo: primaria, categoria: ia, idioma: en, peso: 0.8}
-  - {id: aws-ml, nombre: "AWS Machine Learning", url: "https://aws.amazon.com/blogs/machine-learning/feed/", tipo: primaria, categoria: ia, idioma: en, peso: 0.8}
-  - {id: nvidia, nombre: "NVIDIA", url: "https://blogs.nvidia.com/feed/", tipo: primaria, categoria: ia, idioma: en, peso: 0.7, filtrar: true}
+  - {id: huggingface, nombre: "Hugging Face", url: "https://huggingface.co/blog/feed.xml", tipo: primaria, categoria: ia, idioma: en, peso: 0.9, filtrar: false}
+  # HTTP 410 (el feed ya no existe, 2026-12-24); se reactiva cuando se halle el vigente.
+  - {id: microsoft-ai, nombre: "Microsoft (IA)", url: "https://blogs.microsoft.com/ai/feed/", tipo: primaria, categoria: ia, idioma: en, peso: 0.8, activa: false}
+  - {id: aws-ml, nombre: "AWS Machine Learning", url: "https://aws.amazon.com/blogs/machine-learning/feed/", tipo: primaria, categoria: ia, idioma: en, peso: 0.8, filtrar: false}
+  - {id: nvidia, nombre: "NVIDIA", url: "https://blogs.nvidia.com/feed/", tipo: primaria, categoria: ia, idioma: en, peso: 0.7}
   - {id: mit-tr, nombre: "MIT Technology Review (IA)", url: "https://www.technologyreview.com/topic/artificial-intelligence/feed", tipo: prensa, categoria: ia, idioma: en, peso: 1.2}
   - {id: verge-ai, nombre: "The Verge (IA)", url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", tipo: prensa, categoria: ia, idioma: en, peso: 1.0}
-  - {id: ars, nombre: "Ars Technica", url: "https://feeds.arstechnica.com/arstechnica/technology-lab", tipo: prensa, categoria: ia, idioma: en, peso: 1.0, filtrar: true}
-  - {id: databricks, nombre: "Databricks", url: "https://www.databricks.com/feed", tipo: primaria, categoria: datos, idioma: en, peso: 0.8}
-  - {id: kdnuggets, nombre: "KDnuggets", url: "https://www.kdnuggets.com/feed", tipo: educativa, categoria: datos, idioma: en, peso: 0.9}
+  - {id: ars, nombre: "Ars Technica", url: "https://feeds.arstechnica.com/arstechnica/technology-lab", tipo: prensa, categoria: ia, idioma: en, peso: 1.0}
+  - {id: databricks, nombre: "Databricks", url: "https://www.databricks.com/feed", tipo: primaria, categoria: datos, idioma: en, peso: 0.8, filtrar: false}
+  - {id: kdnuggets, nombre: "KDnuggets", url: "https://www.kdnuggets.com/feed", tipo: educativa, categoria: datos, idioma: en, peso: 0.9, filtrar: false}

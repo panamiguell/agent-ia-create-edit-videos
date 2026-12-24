@@ -67,7 +67,7 @@ def test_actualizar_deduplica_filtra_edad_y_aisla_errores():
         return 200, feeds[url], {"ETag": "abc"}
 
     banco = nt.cargar_banco("/no/existe.json")
-    palabras = {"ia": ["openai"]}
+    palabras = {"fuertes": ["openai"]}
     r = nt.actualizar(fs, banco, {"max_edad_dias": 7}, palabras, falso, AHORA)
     assert r["nuevas"] == 2 and r["filtradas"] == 1 and "f3" in r["errores"]
     assert banco["fuentes"]["f1"]["etag"] == "abc"
@@ -92,7 +92,7 @@ def _banco_con_historia():
     banco = {"noticias": {}, "fuentes": {}}
     for f, feed in zip(fs, (RSS, ATOM)):
         for n in nt.parsear_feed(feed, f, AHORA):
-            n["aciertos"] = nt.aciertos(n, {"ia": ["openai"]})
+            n["aciertos"] = nt.aciertos(n, {"fuertes": ["openai"]})
             banco["noticias"][n["id"]] = n
     return fs, banco
 
@@ -131,7 +131,7 @@ def test_borrador_exige_revisar_y_conserva_la_fuente(tmp_path):
 def test_fuentes_de_ejemplo_son_validas():
     fuentes, ajustes, palabras = nt.cargar_fuentes()
     assert len(fuentes) >= 5 and all(f.url.startswith("https://") for f in fuentes)
-    assert ajustes["max_edad_dias"] > 0 and palabras["ia"]
+    assert ajustes["max_edad_dias"] > 0 and palabras["fuertes"] and palabras["debiles"]
 
 
 def test_fuente_http_se_rechaza(tmp_path):
@@ -163,3 +163,44 @@ def test_marca_revisar_solo_en_tarjeta_se_rechaza(tmp_path):
     ruta.write_text('titulo: x\nescenas:\n  - texto: "hola"\n    tarjeta: {tipo: titulo, texto: "[REVISAR] x"}\n', encoding="utf-8")
     with pytest.raises(GuionError, match="REVISAR"):
         cargar_guion(ruta)
+
+
+PALABRAS = {"fuertes": ["ai", "sql", "openai"], "debiles": ["data", "model", "chip"]}
+
+
+def _n(titulo, resumen=""):
+    return {"titulo": titulo, "resumen": resumen}
+
+
+def test_filtro_de_tema_exige_palabra_fuerte_o_dos_debiles():
+    assert nt.es_relevante(_n("AI is giving people future shock"), PALABRAS)
+    assert nt.es_relevante(_n("Learn SQL joins"), PALABRAS)
+    assert nt.es_relevante(_n("A new chip", "trained on data"), PALABRAS)  # dos débiles
+    # reportaje que solo menciona datos de pasada: una débil no basta
+    assert not nt.es_relevante(_n("See the data behind our investigation of deaths at the border"), PALABRAS)
+    assert not nt.es_relevante(_n("Federal surveillance video could reveal the truth"), PALABRAS)
+    # palabras completas: "said" o "maid" no cuentan como "ai"
+    assert not nt.es_relevante(_n("The maid said so", "again and again"), PALABRAS)
+
+
+def test_actualizar_descarta_lo_guardado_que_ya_no_pasa_el_filtro():
+    f = fuente("f1")  # filtrar=True por defecto
+    n = nt.parsear_feed(RSS, f, AHORA)[1]  # "Old story": sin palabras de tema
+    banco = {"noticias": {n["id"]: {**n, "aciertos": 0}}, "fuentes": {}}
+    nt.actualizar([f], banco, {}, PALABRAS, lambda *a: (304, b"", {}), AHORA)
+    assert banco["noticias"][n["id"]]["estado"] == "descartada"
+    assert nt.ranking(banco, [f], {}, AHORA) == []
+
+
+def test_fuente_sin_filtro_guarda_todo():
+    f = fuente("f1", filtrar=False)
+    banco = {"noticias": {}, "fuentes": {}}
+    r = nt.actualizar([f], banco, {"max_edad_dias": 1000}, PALABRAS, lambda *a: (200, RSS, {}), AHORA)
+    assert r["nuevas"] == 2 and r["filtradas"] == 0
+
+
+def test_fuente_inactiva_no_se_descarga():
+    llamadas = []
+    f = fuente("f1", activa=False)
+    nt.actualizar([f], {"noticias": {}, "fuentes": {}}, {}, PALABRAS, lambda *a: llamadas.append(a), AHORA)
+    assert not llamadas
