@@ -11,6 +11,7 @@ Objetivo: que producir videos no ponga en riesgo tus cuentas ni tus archivos.
 - **Fuentes:** `assets/fuentes/` (Anton y Barlow, licencia OFL) son archivos de datos con SHA-256 documentado en su README.
 - **ffmpeg:** instala el oficial (`winget install Gyan.FFmpeg`); se invoca siempre con lista de
   argumentos, nunca con `shell=True`.
+- **Noticias:** `noticias actualizar` solo hace GET a los feeds de `config/fuentes.yml` (https, tope de 3 MB, XML con DOCTYPE/ENTITY rechazado) y no envía ningún dato tuyo. No ejecuta nada de lo descargado.
 - **Qué sale de tu PC:** la edición (`editar`) es 100 % local. La voz por defecto (Edge) envía el **texto
   de cada escena** a Microsoft; para trabajar sin enviar nada usa `voz.proveedor: piper` (offline).
   Con cualquier API de voz o de video, solo debe viajar el texto del guion, nunca tus grabaciones ni fotos.

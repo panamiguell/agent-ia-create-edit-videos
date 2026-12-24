@@ -1,0 +1,39 @@
+# Fuentes de noticias de IA y datos. Edita esta lista sin tocar el código.
+# Solo feeds RSS/Atom públicos (https). `python -m videoia noticias fuentes --probar` revisa cuáles responden.
+#
+# tipo:     primaria = la empresa/laboratorio que anuncia (fiable sobre lo que hizo, pero se promociona)
+#           prensa   = medio independiente (contrasta lo que dicen las primarias)
+#           educativa = divulgación y tutoriales
+# peso:     multiplica el puntaje de sus noticias (1.0 normal; sube/baja según tu confianza)
+# filtrar:  true = solo se guardan las noticias que mencionan una palabra de `palabras_clave`
+#           (para blogs generales que no son solo de IA/datos)
+# activa:   false = se ignora sin borrarla
+# idioma:   idioma de los textos (el borrador de guion lo marca para que lo traduzcas/expliques)
+
+ajustes:
+  max_edad_dias: 7          # se descartan noticias más viejas que esto
+  vida_media_horas: 48      # cada 48 h una noticia pierde la mitad de su puntaje por antigüedad
+  resumen_max: 500          # caracteres guardados del resumen
+  tiempo_espera_s: 20
+  max_bytes_feed: 3000000
+
+palabras_clave:
+  ia: ["ai", "artificial intelligence", "machine learning", "llm", "language model",
+       "gpt", "openai", "anthropic", "gemini", "claude", "chatbot", "neural", "deep learning",
+       "generative", "agent", "agents", "copilot", "inteligencia artificial", "aprendizaje automático"]
+  datos: ["data", "analytics", "sql", "database", "dataset", "pipeline", "dashboard", "python",
+          "pandas", "spark", "warehouse", "lakehouse", "bi", "datos", "analítica"]
+
+fuentes:
+  - {id: openai, nombre: "OpenAI", url: "https://openai.com/news/rss.xml", tipo: primaria, categoria: ia, idioma: en, peso: 1.0}
+  - {id: deepmind, nombre: "Google DeepMind", url: "https://deepmind.google/blog/rss.xml", tipo: primaria, categoria: ia, idioma: en, peso: 1.0}
+  - {id: google-ai, nombre: "Google (IA)", url: "https://blog.google/technology/ai/rss/", tipo: primaria, categoria: ia, idioma: en, peso: 0.9}
+  - {id: huggingface, nombre: "Hugging Face", url: "https://huggingface.co/blog/feed.xml", tipo: primaria, categoria: ia, idioma: en, peso: 0.9}
+  - {id: microsoft-ai, nombre: "Microsoft (IA)", url: "https://blogs.microsoft.com/ai/feed/", tipo: primaria, categoria: ia, idioma: en, peso: 0.8}
+  - {id: aws-ml, nombre: "AWS Machine Learning", url: "https://aws.amazon.com/blogs/machine-learning/feed/", tipo: primaria, categoria: ia, idioma: en, peso: 0.8}
+  - {id: nvidia, nombre: "NVIDIA", url: "https://blogs.nvidia.com/feed/", tipo: primaria, categoria: ia, idioma: en, peso: 0.7, filtrar: true}
+  - {id: mit-tr, nombre: "MIT Technology Review (IA)", url: "https://www.technologyreview.com/topic/artificial-intelligence/feed", tipo: prensa, categoria: ia, idioma: en, peso: 1.2}
+  - {id: verge-ai, nombre: "The Verge (IA)", url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", tipo: prensa, categoria: ia, idioma: en, peso: 1.0}
+  - {id: ars, nombre: "Ars Technica", url: "https://feeds.arstechnica.com/arstechnica/technology-lab", tipo: prensa, categoria: ia, idioma: en, peso: 1.0, filtrar: true}
+  - {id: databricks, nombre: "Databricks", url: "https://www.databricks.com/feed", tipo: primaria, categoria: datos, idioma: en, peso: 0.8}
+  - {id: kdnuggets, nombre: "KDnuggets", url: "https://www.kdnuggets.com/feed", tipo: educativa, categoria: datos, idioma: en, peso: 0.9}
