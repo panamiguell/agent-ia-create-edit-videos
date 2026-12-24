@@ -163,8 +163,7 @@ def editar_video(entrada: Path, salida: Path | None = None, srt: Path | None = N
         (tmp / "lista.txt").write_text("\n".join(lista), encoding="utf-8")
         ffutil.ffmpeg(["-f", "concat", "-safe", "0", "-i", "lista.txt", "-c", "copy", "video.mp4"], cwd=tmp)
         if audio:
-            (tmp / "filtro_a.txt").write_text(filtro_audio(segs, ed["loudnorm"]), encoding="utf-8")
-            ffutil.ffmpeg(["-i", str(entrada), "-vn", "-filter_complex_script", "filtro_a.txt", "-map", "[aout]",
+            ffutil.ffmpeg(["-i", str(entrada), "-vn", *ffutil.filtro_complejo(filtro_audio(segs, ed["loudnorm"]), tmp, "filtro_a.txt"), "-map", "[aout]",
                            "-c:a", "aac", "-b:a", "160k", "audio.m4a"], cwd=tmp)
             ffutil.ffmpeg(["-i", "video.mp4", "-i", "audio.m4a", "-map", "0:v", "-map", "1:a", "-c", "copy",
                            "-movflags", "+faststart", str(salida)], cwd=tmp)

@@ -115,3 +115,23 @@ def test_proveedor_auto_prefiere_edge(monkeypatch):
     monkeypatch.setitem(sys.modules, "edge_tts", types.ModuleType("edge_tts"))
     assert tts.resolver_proveedor({"proveedor": "auto"})["proveedor"] == "edge"
     assert tts.resolver_proveedor({"proveedor": "piper"})["proveedor"] == "piper"
+
+
+def test_filtro_complejo_corto_va_en_la_linea_de_comandos(tmp_path):
+    from videoia import ffutil
+
+    assert ffutil.filtro_complejo("[0:v]null[a];\n[a]null[b]", tmp_path) == ["-filter_complex", "[0:v]null[a];[a]null[b]"]
+
+
+@pytest.mark.parametrize("ayuda,esperada", [("... -filter_complex_script ...", "-filter_complex_script"),
+                                            ("... -/filter_complex ...", "-/filter_complex")])
+def test_filtro_complejo_largo_usa_la_opcion_que_entiende_ffmpeg(tmp_path, monkeypatch, ayuda, esperada):
+    import subprocess
+    from types import SimpleNamespace
+
+    from videoia import ffutil
+
+    monkeypatch.setattr(ffutil, "_opcion_archivo", None)
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=ayuda))
+    args = ffutil.filtro_complejo("x" * 20000, tmp_path, "f.txt")
+    assert args == [esperada, "f.txt"] and (tmp_path / "f.txt").read_text() == "x" * 20000

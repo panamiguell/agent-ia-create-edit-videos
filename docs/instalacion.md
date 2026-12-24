@@ -24,6 +24,10 @@ Para tener voz: `pip install -r requirements-opcional.txt` (instala todo lo sigu
 - `faster-whisper`: transcripción automática para subtítulos de tus grabaciones.
   Descarga un modelo (~500 MB) la primera vez.
 
+**Versiones de ffmpeg:** funciona con ffmpeg 6.1 y con 9.0 (probados). Las opciones que ffmpeg retiró
+(`-filter_complex_script`, quitada en la 8) se evitan: los filtros van en la línea de comandos y, si son
+muy largos, el código elige solo la opción que tu versión entiende. `python -m videoia doctor` muestra tu versión.
+
 ## macOS (Apple Silicon) y Linux
 
 `brew install ffmpeg` (o `sudo apt install ffmpeg`) y los mismos pasos de pip. El código no depende de

@@ -29,6 +29,35 @@ def ejecutar(cmd: list[str], cwd: Path | None = None) -> str:
     return r.stderr
 
 
+_LIMITE_INLINE = 12000  # Windows limita la línea de comandos a ~32 000 caracteres
+_opcion_archivo: str | None = None
+
+
+def _opcion_filtro_archivo() -> str:
+    """Opción para leer el filtro de un archivo, según la versión de ffmpeg.
+
+    `-filter_complex_script` (ffmpeg < 8) fue retirada; la sustituye `-/filter_complex` (ffmpeg >= 7).
+    """
+    global _opcion_archivo
+    if _opcion_archivo is None:
+        ayuda = subprocess.run(["ffmpeg", "-hide_banner", "-h", "full"], capture_output=True,
+                               text=True, encoding="utf-8", errors="replace").stdout
+        _opcion_archivo = "-filter_complex_script" if "-filter_complex_script" in ayuda else "-/filter_complex"
+    return _opcion_archivo
+
+
+def filtro_complejo(grafo: str, tmp: Path, nombre: str = "filtro.txt") -> list[str]:
+    """Argumentos de ffmpeg para un filtro complejo, válidos en cualquier versión.
+
+    Si es corto va en la línea de comandos (`-filter_complex`, existe siempre); si es muy largo
+    se escribe a un archivo y se usa la opción que esa versión de ffmpeg entienda.
+    """
+    if len(grafo) <= _LIMITE_INLINE:
+        return ["-filter_complex", grafo.replace(";\n", ";").replace("\n", "")]
+    (tmp / nombre).write_text(grafo, encoding="utf-8")
+    return [_opcion_filtro_archivo(), nombre]
+
+
 def ffmpeg(args: list[str], cwd: Path | None = None) -> str:
     return ejecutar(["ffmpeg", "-hide_banner", "-y", "-loglevel", "info", *args], cwd)
 

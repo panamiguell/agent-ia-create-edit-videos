@@ -16,6 +16,9 @@ def _doctor() -> int:
     for b in ("ffmpeg", "ffprobe"):
         ruta = shutil.which(b)
         print(f"{'OK ' if ruta else 'FALTA'} {b}: {ruta or 'instálalo (docs/instalacion.md)'}")
+        if ruta and b == "ffmpeg":
+            import subprocess
+            print("    " + subprocess.run([b, "-version"], capture_output=True, text=True).stdout.splitlines()[0])
         ok &= bool(ruta)
     for mod in ("yaml", "PIL", "numpy"):
         try:

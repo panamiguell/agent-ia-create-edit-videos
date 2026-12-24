@@ -79,9 +79,8 @@ def crear_video(ruta_guion: Path, salida: Path | None = None, previa: bool = Fal
             ]
         else:
             fc += ["[vc]ass=sub.ass[vout]"]
-        (tmp / "filtro.txt").write_text(";\n".join(fc), encoding="utf-8")
         ffutil.ffmpeg(
-            [*args, "-filter_complex_script", "filtro.txt", "-map", "[vout]", "-map", "[ac]",
+            [*args, *ffutil.filtro_complejo(";\n".join(fc), tmp), "-map", "[vout]", "-map", "[ac]",
              "-r", str(fps), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
              "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(salida)],
             cwd=tmp,
