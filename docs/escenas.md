@@ -49,14 +49,50 @@ mensaje" o "Datos de ejemplo"). Cada escena dura lo que dura su narración y su 
 | `barras` | `titulo`, `datos` (`{nombre: valor}`), `unidad` | Barras horizontales que crecen; la mayor se resalta |
 | `mito` | `texto`, `mito`, `realidad` | Dos tarjetas: MITO (rojo) y, a media escena, REALIDAD (verde) |
 | `imagen` | `texto`, `ruta` | Captura o gráfico tuyo en un marco con zoom lento |
+| `flujo` | `texto`, `pasos` (2–5) | Diagrama de pasos con flechas que crecen entre cada uno |
+| `linea_tiempo` | `texto`, `eventos` (`"fecha \| texto"`, hasta 4) | Línea vertical con puntos, fechas y tarjetas |
+| `comparar` | `texto`, `izq`/`der` (`{titulo, items}`) | Dos columnas con VS (antes/después, Excel/Python…) |
+| `cita` | `texto`, `cita`, `autor` | Frase textual que aparece palabra por palabra, con su autor (ideal para noticias) |
+| `tabla` | `texto`, `columnas`, `filas`, `resaltar` (índices de fila) | Tabla que se llena fila por fila |
+| `capas` | `texto`, `capas` (de abajo hacia arriba, hasta 4) | Placas 3D que caen y se etiquetan (datos → modelo → app) |
 | *(sin tarjeta)* | — | Banda de color y cubos flotando (la primera escena usa el título del video) |
+
+## Decoración y variedad
+
+- **Decoración de los títulos** (`titulo` y escenas sin tarjeta): `deco: auto` (por defecto), un icono de pixeles
+  (`robot candado lupa escudo bombilla nube grafico engranaje cohete alerta base_datos chat ojo estrella corazon reloj
+  rayo documento`), una figura de cubos (`escalera piramide torre muralla ele puente cruz zigzag`) o `ninguna`.
+  En `auto` el icono sale del texto (seguridad → candado, datos → base de datos, IA → robot…); si nada coincide se elige
+  una figura según el título del video, **sin repetir dentro del mismo video**. (`cubos:` sigue funcionando igual que `deco:`.)
+- **Cada video se ve distinto solo:** del título del video salen el patrón del fondo (rejilla, puntos, diagonales, líneas),
+  la forma de la banda, el orden de los colores, hacia dónde se mueve la cámara y de dónde entra cada escena (izquierda,
+  derecha, arriba o abajo). El mismo título siempre da el mismo resultado. Se puede fijar en `config/default.yml` →
+  `animado:` (`patron`, `transicion_tipo`).
+- Para ver todas las escenas juntas: `python -m videoia crear guiones/catalogo-escenas.yml --previa`.
 
 ## Lo que pone el motor solo
 
-Rejilla de fondo con la cámara deslizándose, banda de color que rota por escena, transición con
+Fondo con patrón y cámara deslizándose, banda de color que rota por escena, transición con
 desenfoque de movimiento, subtítulos en cajitas (la palabra que se dice en el color de la escena),
 marca `@tu_canal` y barra de progreso. Todo se ajusta en `config/default.yml` → `animado:` (colores, velocidad
 de cámara, duración de la transición); las fuentes están en `assets/fuentes/`.
+
+## Avatar
+
+El avatar de bloques (carpeta `avatar/`) puede salir como capa dentro del video: abajo, debajo de los
+subtítulos, con la boca siguiendo la voz del propio video, parpadeo y giros suaves.
+
+```yaml
+config:
+  avatar: {activo: true}      # opcional: perfil, pos (abajo-centro|abajo-izquierda|abajo-derecha), ancho
+escenas:
+  - texto: "Esta escena necesita todo el espacio."
+    avatar: false             # el avatar baja y vuelve en la escena siguiente
+```
+
+Los valores por defecto están en `config/default.yml` → `avatar:`. La primera vez se preparan los sprites
+(unos minutos, una sola vez; quedan en `avatar/cache`, que no va a git). Ejemplo: `guiones/muestra-avatar.yml`.
+`--previa` no dibuja el avatar (no hay audio todavía). Un perfil nuevo = un `.yaml` (ver avatar/docs).
 
 ## Agregar una escena nueva (una vez, no por video)
 
@@ -82,5 +118,5 @@ en 3D) se programan **una vez** como escena y se reutilizan.
 
 - Los tiempos de cada palabra en los subtítulos siguen siendo estimados (ver ROADMAP: tiempos reales de Edge).
 - Solo vertical 1080×1920.
-- Objetos 3D: por ahora solo cubos isométricos (mismo estilo "bloque" del avatar).
-- El avatar se pone después sobre el video terminado: `python -m avatar overlay salidas/<video>.mp4` (rama del avatar).
+- Objetos 3D: cubos y placas isométricas; los iconos son de pixeles (se agregan en `animado/iconos.py`).
+- El avatar va fijo abajo (no se mueve por la pantalla ni señala objetos).

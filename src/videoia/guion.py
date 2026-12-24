@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 
 TIPOS_TARJETA = {"titulo", "stat", "lista", "codigo", "imagen"}  # motor estático
-TIPOS_ANIMADOS = TIPOS_TARJETA | {"chat", "barras", "mito", "vacia"}  # motor animado (docs/escenas.md)
+TIPOS_ANIMADOS = TIPOS_TARJETA | {"chat", "barras", "mito", "vacia", "flujo", "linea_tiempo", "comparar", "cita", "tabla", "capas"}  # motor animado (docs/escenas.md)
 
 
 class GuionError(ValueError):
@@ -19,6 +19,7 @@ class Escena:
     texto: str
     tarjeta: dict | None = None
     audio: Path | None = None  # narración ya grabada o clonada (sustituye a la voz sintética)
+    avatar: bool | None = None  # False oculta el avatar en esta escena (motor animado)
 
 
 @dataclass
@@ -63,7 +64,7 @@ def cargar_guion(ruta: Path) -> Guion:
         audio = Path(e["audio"]) if e.get("audio") else None
         if audio and not audio.is_absolute():
             audio = ruta.parent / audio
-        escenas.append(Escena(texto, tarjeta, audio))
+        escenas.append(Escena(texto, tarjeta, audio, e.get("avatar")))
     return Guion(
         titulo=str(datos.get("titulo", ruta.stem)),
         escenas=escenas,

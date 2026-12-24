@@ -1,0 +1,40 @@
+# Catálogo: una muestra de cada escena del motor animado (docs/escenas.md). Sirve para revisar el diseño
+# con `python -m videoia crear guiones/catalogo-escenas.yml --previa`.
+titulo: "Catálogo de escenas"
+config:
+  motor: animado
+  voz: {proveedor: silencio, velocidad: 140}
+
+escenas:
+  - texto: "Un título con icono de pixeles."
+    tarjeta: {tipo: titulo, texto: "TU DATO ESTÁ *SEGURO*", deco: candado}
+  - texto: "Un título con cubos."
+    tarjeta: {tipo: titulo, texto: "ARMA TU *PUENTE* A DATOS", deco: puente}
+  - texto: "Un flujo."
+    tarjeta: {tipo: flujo, texto: "DEL DATO A LA *DECISIÓN*", pasos: ["Recoges los datos", "Los limpias con Python", "Los resumes en un gráfico", "Decides con evidencia"]}
+  - texto: "Una línea de tiempo."
+    tarjeta:
+      tipo: linea_tiempo
+      texto: "LO QUE *PASÓ*"
+      eventos: ["Oct 2026 | Pausan las pruebas", "Nov 2026 | Revisan el entorno", "24 dic | Retoman con más límites"]
+  - texto: "Una comparación."
+    tarjeta:
+      tipo: comparar
+      texto: "EXCEL *VS* PYTHON"
+      izq: {titulo: "Excel", items: ["Rápido para empezar", "Todo a mano", "Difícil repetir"]}
+      der: {titulo: "Python", items: ["Más curva al inicio", "Se automatiza", "Repites en un clic"]}
+  - texto: "Una cita."
+    tarjeta: {tipo: cita, texto: "LO QUE *DICE* LA FUENTE", cita: "No hay señales de que el modelo afectara a nadie fuera de la empresa.", autor: "OpenAI"}
+  - texto: "Una tabla."
+    tarjeta:
+      tipo: tabla
+      texto: "TU CAJA DE *HERRAMIENTAS*"
+      columnas: [Herramienta, Sirve para]
+      filas: [[SQL, Consultar datos], [Python, Limpiar y analizar], [Excel, Mirar rápido]]
+      resaltar: [1]
+  - texto: "Un diagrama de capas."
+    tarjeta: {tipo: capas, texto: "UNA IA EN *CAPAS*", capas: ["Datos", "Modelo", "Tu app"]}
+  - texto: "Un título con icono automático."
+    tarjeta: {tipo: titulo, texto: "EL *ROBOT* QUE ANALIZA"}
+  - texto: "Otro automático."
+    tarjeta: {tipo: titulo, texto: "TU PRIMER *GRÁFICO*"}

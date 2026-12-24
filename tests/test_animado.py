@@ -53,6 +53,13 @@ escenas:
   - {texto: "Código.", tarjeta: {tipo: codigo, titulo: "SQL", texto: "SELECT 1;"}}
   - {texto: "Lista.", tarjeta: {tipo: lista, texto: "LISTA", items: [uno, dos], marcas: [si, no]}}
   - {texto: "Mito.", tarjeta: {tipo: mito, mito: "a", realidad: "b"}}
+  - {texto: "Flujo.", tarjeta: {tipo: flujo, texto: "FLUJO", pasos: [uno, dos, tres]}}
+  - {texto: "Tiempo.", tarjeta: {tipo: linea_tiempo, texto: "TIEMPO", eventos: ["24 dic | algo", "otro sin fecha"]}}
+  - {texto: "Comparar.", tarjeta: {tipo: comparar, texto: "VS", izq: {titulo: A, items: [x, y]}, der: {titulo: B, items: [z]}}}
+  - {texto: "Cita.", tarjeta: {tipo: cita, texto: "CITA", cita: "Una frase.", autor: Fuente}}
+  - {texto: "Tabla.", tarjeta: {tipo: tabla, texto: "TABLA", columnas: [a, b], filas: [[1, 2], [3, 4]], resaltar: [0]}}
+  - {texto: "Capas.", tarjeta: {tipo: capas, texto: "CAPAS", capas: [uno, dos, tres]}}
+  - {texto: "Icono.", tarjeta: {tipo: titulo, texto: "NUBE", deco: nube}}
   - "Escena sin tarjeta."
 """
 
@@ -64,7 +71,7 @@ def test_previa_todas_las_escenas(tmp_path, monkeypatch):
     from videoia.crear import crear_video
     crear_video(g, previa=True)
     pngs = sorted((tmp_path / "salidas").glob("prueba-previa-*.png"))
-    assert len(pngs) == 8
+    assert len(pngs) == 15
     assert Image.open(pngs[0]).size == (1080, 1920)
 
 
@@ -85,3 +92,54 @@ def test_config_por_defecto_es_valida():
     assert cfg["motor"] in ("estatico", "animado")
     assert len(cfg["animado"]["paleta"]["bandas"]) >= 2
     assert (RAIZ / "guiones" / "muestra-animada.yml").exists()
+
+
+def test_guion_avatar_por_escena(tmp_path):
+    from videoia.guion import cargar_guion
+    g = tmp_path / "a.yml"
+    g.write_text('titulo: x\nescenas:\n  - {texto: "uno"}\n  - {texto: "dos", avatar: false}\n', encoding="utf-8")
+    es = cargar_guion(g).escenas
+    assert es[0].avatar is None and es[1].avatar is False
+
+
+def test_avatar_posicion_invalida():
+    from videoia.animado.avatar_capa import AvatarError, CapaAvatar
+    cfg = {"perfil": "miguel", "pos": "arriba", "ancho": 0.3}
+    with pytest.raises(AvatarError):
+        CapaAvatar(cfg, 30, None, 1.0, [True], [0.0], 1080, 1920)
+
+
+def test_iconos_bien_formados():
+    from videoia.animado import iconos
+    for nombre in iconos.FORMAS:
+        assert len(iconos.celdas(nombre)) > 30, nombre
+    assert iconos.elegir_icono("UN INCIDENTE DE SEGURIDAD") == "candado"
+    assert iconos.elegir_icono("TU PRIMER GRÁFICO") == "grafico"
+    assert iconos.elegir_icono("hola mundo") is None
+    assert iconos.elegir_icono("EL ROBOT") == "robot"
+
+
+def test_deco_automatica_sin_repetir():
+    from videoia.animado.escenas import Ctx, resolver_deco
+    ctx = Ctx({}, (0, 0, 0), 0, 3.0, {}, RAIZ, "Video X", 123)
+    a = resolver_deco({}, ctx, "algo sin pistas uno")
+    b = resolver_deco({}, ctx, "algo sin pistas uno")
+    assert a != b  # el mismo texto dos veces en un video no repite la figura
+    assert resolver_deco({"deco": "ninguna"}, ctx, "x") is None
+    assert resolver_deco({"cubos": "torre"}, ctx, "x") == ("cubos", "torre")
+
+
+def test_variacion_por_titulo():
+    from videoia.animado.motor import Motor
+    from videoia.guion import cargar_guion
+    import tempfile, pathlib
+    def motor(titulo):
+        d = pathlib.Path(tempfile.mkdtemp())
+        g = d / "g.yml"
+        g.write_text(f'titulo: "{titulo}"\nescenas:\n  - uno\n  - dos\n', encoding="utf-8")
+        gu = cargar_guion(g)
+        return Motor(gu, cargar_config({"motor": "animado"}), [2.0, 2.0], [])
+    a, b, a2 = motor("Primer video sobre datos"), motor("Noticia de OpenAI"), motor("Primer video sobre datos")
+    assert (a.cam, a.modos, a.bandas) == (a2.cam, a2.modos, a2.bandas)  # reproducible
+    huellas = {(m.cam, tuple(m.modos), tuple(m.bandas)) for m in (a, b, motor("Otro título"), motor("Y otro más"))}
+    assert len(huellas) > 1  # videos distintos no se ven iguales

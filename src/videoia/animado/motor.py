@@ -6,6 +6,7 @@ se desliza, banda de color, transición con desenfoque, subtítulos palabra por 
 from __future__ import annotations
 
 import bisect
+import zlib
 import subprocess
 import sys
 import tempfile
@@ -17,7 +18,10 @@ from .. import ffutil
 from . import estilo as E
 from .escenas import REGISTRO, Ctx, Vacia, H, W
 
-CELDA = 90  # divide a 1080: la rejilla queda continua al deslizar escenas
+CELDAS = {"rejilla": 120, "diagonal": 120, "lineas": 120, "puntos": 60}  # dividen 1080 y 1920: el patrón sigue continuo al deslizar
+PATRONES = list(CELDAS)
+FORMAS_BANDA = [(800, 690), (690, 800), (750, 750), (780, 700)]  # alto de la banda a la izquierda y a la derecha
+TRANSICIONES = ["izq", "arriba", "der", "abajo"]  # de dónde entra la escena nueva
 
 
 def paleta(cfg: dict) -> dict:
@@ -29,21 +33,34 @@ def paleta(cfg: dict) -> dict:
 
 
 class Fondo:
-    """Rejilla periódica: un recorte desplazado de un mosaico = cámara infinita y casi gratis."""
+    """Patrón periódico: un recorte desplazado de un mosaico = cámara infinita y casi gratis."""
 
-    def __init__(self, pal: dict, ancho: int, alto: int):
-        self.tile = Image.new("RGB", (ancho + CELDA, alto + CELDA), pal["fondo"])
+    def __init__(self, pal: dict, ancho: int, alto: int, patron: str = "rejilla", forma: tuple[int, int] = (800, 690)):
         from PIL import ImageDraw
+        self.celda = c = CELDAS[patron]
+        self.tile = Image.new("RGB", (ancho + c, alto + c), pal["fondo"])
         d = ImageDraw.Draw(self.tile)
-        for x in range(0, ancho + CELDA, CELDA):
-            d.line((x, 0, x, alto + CELDA), fill=pal["rejilla"], width=3)
-        for y in range(0, alto + CELDA, CELDA):
-            d.line((0, y, ancho + CELDA, y), fill=pal["rejilla"], width=3)
+        col, W2, H2 = pal["rejilla"], ancho + c, alto + c
+        if patron == "rejilla":
+            for x in range(0, W2, c):
+                d.line((x, 0, x, H2), fill=col, width=3)
+            for y in range(0, H2, c):
+                d.line((0, y, W2, y), fill=col, width=3)
+        elif patron == "lineas":
+            for y in range(0, H2, c // 2):
+                d.line((0, y, W2, y), fill=col, width=3)
+        elif patron == "diagonal":
+            for k in range(-H2, W2 + H2, c):
+                d.line((k, 0, k + H2, H2), fill=col, width=3)
+        else:  # puntos
+            for y in range(0, H2, c):
+                for x in range(0, W2, c):
+                    d.ellipse((x - 5, y - 5, x + 5, y + 5), fill=col)
         self.ancho, self.alto = ancho, alto
-        self.banda = E.calcular_banda_mascara(ancho, 800, 690)
+        self.banda = E.calcular_banda_mascara(ancho, *forma)
 
     def lienzo(self, cam: tuple[float, float], banda: tuple) -> Image.Image:
-        dx, dy = int(cam[0]) % CELDA, int(cam[1]) % CELDA
+        dx, dy = int(cam[0]) % self.celda, int(cam[1]) % self.celda
         img = self.tile.crop((dx, dy, dx + self.ancho, dy + self.alto))
         img.paste(banda, (0, 0, self.ancho, self.banda.height), self.banda)
         return img
@@ -95,23 +112,39 @@ class Subtitulos:
 
 
 class Motor:
-    def __init__(self, guion, cfg: dict, duraciones: list[float], palabras):
+    def __init__(self, guion, cfg: dict, duraciones: list[float], palabras, audio_wav: Path | None = None):
         v = cfg["video"]
         if (v["ancho"], v["alto"]) != (W, H):
             raise ValueError(f"El motor animado está diseñado para {W}x{H}; el guion pide {v['ancho']}x{v['alto']}")
         self.cfg, self.fps = cfg, v["fps"]
         self.pal = paleta(cfg)
         self.tr = float(cfg["animado"]["transicion"])
-        self.cam = cfg["animado"]["camara"]
-        self.fondo = Fondo(self.pal, W, H)
+        # La "semilla" sale del título del video: dos videos distintos se ven distintos, y el mismo siempre igual.
+        self.sem = zlib.crc32(guion.titulo.encode("utf-8"))
+        an = cfg["animado"]
+        v_cam = an["camara"]
+        self.cam = (v_cam[0] * (1 if self.sem & 1 else -1), v_cam[1] * (1 if self.sem & 2 else -1))
+        patron = an.get("patron", "auto")
+        patron = PATRONES[(self.sem >> 2) % len(PATRONES)] if patron == "auto" else patron
+        self.fondo = Fondo(self.pal, W, H, patron, FORMAS_BANDA[(self.sem >> 5) % len(FORMAS_BANDA)])
+        bandas = self.pal["bandas"]
+        giro = (self.sem >> 8) % len(bandas)
+        bandas = bandas[giro:] + bandas[:giro]
+        if (self.sem >> 11) & 1:
+            bandas = bandas[::-1]
+        self.bandas = bandas
+        modo = an.get("transicion_tipo", "auto")
+        self.modos = [modo if modo != "auto" else TRANSICIONES[zlib.crc32(f"{self.sem}|{i}".encode()) % 4]
+                      for i in range(len(duraciones))]
+        self.compartido: dict = {}
         self.durs = duraciones
         self.inicios = [sum(duraciones[:i]) for i in range(len(duraciones))]
         self.total = sum(duraciones)
         self.subs = Subtitulos(palabras, cfg, self.pal)
         self.escenas = []
         for i, e in enumerate(guion.escenas):
-            ctx = Ctx(self.pal, self.pal["bandas"][i % len(self.pal["bandas"])], i, duraciones[i], cfg,
-                      guion.ruta.parent, guion.titulo)
+            ctx = Ctx(self.pal, self.bandas[i % len(self.bandas)], i, duraciones[i], cfg,
+                      guion.ruta.parent, guion.titulo, self.sem, self.compartido)
             self.escenas.append(self._crear(e.tarjeta, i, guion.titulo, ctx))
         marca = cfg.get("marca", "")
         self.marca = None
@@ -119,8 +152,12 @@ class Motor:
             txt = E.texto_sprite(marca, "texto", 40, self.pal["blanco"])
             self.marca = E.caja(txt.width + 44, 66, self.pal["tinta"], self.pal["tinta"], 4, 33, 0).copy()
             self.marca.paste(txt, (22, (66 - txt.height) // 2 + 2), txt)
-        col = self.pal["etiqueta"]
-        self.col_barra = col
+        self.col_barra = self.pal["etiqueta"]
+        self.avatar = None
+        if cfg.get("avatar", {}).get("activo") and audio_wav is not None:
+            from .avatar_capa import CapaAvatar
+            self.avatar = CapaAvatar(cfg["avatar"], self.fps, audio_wav, self.total,
+                                     [e.avatar is not False for e in guion.escenas], self.inicios, W, H)
 
     @staticmethod
     def _crear(tarjeta: dict | None, i: int, titulo: str, ctx: Ctx):
@@ -139,21 +176,29 @@ class Motor:
         return img
 
     def _transicion(self, i: int, tl: float, t: float) -> Image.Image:
-        """La escena nueva entra deslizando desde la derecha; 3 muestras = desenfoque de movimiento."""
+        """La escena nueva entra deslizando (de izquierda, derecha, arriba o abajo); 3 muestras = desenfoque."""
         antes = self._escena(i - 1, self.durs[i - 1] + tl, t)
         ahora = self._escena(i, tl, t)
+        modo = self.modos[i]
+        vert = modo in ("arriba", "abajo")
+        largo = H if vert else W
+        signo = 1 if modo in ("izq", "arriba") else -1  # izq/arriba: la nueva viene del lado positivo
         p = E.entrada_salida(tl / self.tr)
-        vel = 3 * W / self.tr * (4 * (2 * p) ** 2 if p < 0.5 else 4 * (2 - 2 * p) ** 2) / 12  # px/s aprox.
+        vel = largo / self.tr * (3 * (2 * p) ** 2 if p < 0.5 else 3 * (2 - 2 * p) ** 2)  # px/s aproximados
         d = min(70.0, vel / self.fps * 0.5)
 
         def comp(s: float) -> Image.Image:
             lienzo = Image.new("RGB", (W, H))
-            s = int(round(s))
-            lienzo.paste(antes, (-s, 0))
-            lienzo.paste(ahora, (W - s, 0))
+            s = int(round(s)) * signo
+            if vert:
+                lienzo.paste(antes, (0, -s))
+                lienzo.paste(ahora, (0, H * signo - s))
+            else:
+                lienzo.paste(antes, (-s, 0))
+                lienzo.paste(ahora, (W * signo - s, 0))
             return lienzo
 
-        s = p * W
+        s = p * largo
         if d < 3:
             return comp(s)
         a, b, c = comp(s - d), comp(s), comp(s + d)
@@ -163,6 +208,8 @@ class Motor:
         i = max(0, bisect.bisect_right(self.inicios, t + 1e-6) - 1)
         tl = t - self.inicios[i]
         img = self._transicion(i, tl, t) if i > 0 and tl < self.tr else self._escena(i, tl, t)
+        if self.avatar:
+            self.avatar.pintar(img, t, i)
         if self.marca:
             img.paste(self.marca, (W - self.marca.width - 50, 96), self.marca)
         self.subs.pintar(img, t, self.escenas[i].c.banda if tl >= self.tr * 0.5 or i == 0 else self.escenas[i - 1].c.banda)
@@ -173,7 +220,7 @@ class Motor:
 
 def renderizar(guion, cfg: dict, plan: list[dict], palabras, audio_wav: Path, salida: Path) -> None:
     """Escribe el MP4: los cuadros viajan a ffmpeg por stdin como rgb24 (sin archivos intermedios)."""
-    motor = Motor(guion, cfg, [p["dur"] for p in plan], palabras)
+    motor = Motor(guion, cfg, [p["dur"] for p in plan], palabras, audio_wav)
     fps, n = motor.fps, round(motor.total * motor.fps)
     cmd = ["ffmpeg", "-hide_banner", "-y", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
