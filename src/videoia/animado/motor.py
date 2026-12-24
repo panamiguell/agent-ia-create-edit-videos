@@ -95,7 +95,7 @@ class Subtitulos:
 
 
 class Motor:
-    def __init__(self, guion, cfg: dict, duraciones: list[float], palabras):
+    def __init__(self, guion, cfg: dict, duraciones: list[float], palabras, audio_wav: Path | None = None):
         v = cfg["video"]
         if (v["ancho"], v["alto"]) != (W, H):
             raise ValueError(f"El motor animado está diseñado para {W}x{H}; el guion pide {v['ancho']}x{v['alto']}")
@@ -119,8 +119,12 @@ class Motor:
             txt = E.texto_sprite(marca, "texto", 40, self.pal["blanco"])
             self.marca = E.caja(txt.width + 44, 66, self.pal["tinta"], self.pal["tinta"], 4, 33, 0).copy()
             self.marca.paste(txt, (22, (66 - txt.height) // 2 + 2), txt)
-        col = self.pal["etiqueta"]
-        self.col_barra = col
+        self.col_barra = self.pal["etiqueta"]
+        self.avatar = None
+        if cfg.get("avatar", {}).get("activo") and audio_wav is not None:
+            from .avatar_capa import CapaAvatar
+            self.avatar = CapaAvatar(cfg["avatar"], self.fps, audio_wav, self.total,
+                                     [e.avatar is not False for e in guion.escenas], self.inicios, W, H)
 
     @staticmethod
     def _crear(tarjeta: dict | None, i: int, titulo: str, ctx: Ctx):
@@ -163,6 +167,8 @@ class Motor:
         i = max(0, bisect.bisect_right(self.inicios, t + 1e-6) - 1)
         tl = t - self.inicios[i]
         img = self._transicion(i, tl, t) if i > 0 and tl < self.tr else self._escena(i, tl, t)
+        if self.avatar:
+            self.avatar.pintar(img, t, i)
         if self.marca:
             img.paste(self.marca, (W - self.marca.width - 50, 96), self.marca)
         self.subs.pintar(img, t, self.escenas[i].c.banda if tl >= self.tr * 0.5 or i == 0 else self.escenas[i - 1].c.banda)
@@ -173,7 +179,7 @@ class Motor:
 
 def renderizar(guion, cfg: dict, plan: list[dict], palabras, audio_wav: Path, salida: Path) -> None:
     """Escribe el MP4: los cuadros viajan a ffmpeg por stdin como rgb24 (sin archivos intermedios)."""
-    motor = Motor(guion, cfg, [p["dur"] for p in plan], palabras)
+    motor = Motor(guion, cfg, [p["dur"] for p in plan], palabras, audio_wav)
     fps, n = motor.fps, round(motor.total * motor.fps)
     cmd = ["ffmpeg", "-hide_banner", "-y", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",

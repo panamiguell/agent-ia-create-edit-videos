@@ -1,0 +1,39 @@
+# Muestra del motor animado con el avatar de bloques hablando abajo (docs/escenas.md#avatar).
+# La primera vez prepara el avatar (unos minutos); luego queda en caché.
+titulo: "Tu primer proyecto de datos, con avatar"
+config:
+  motor: animado
+  marca: "@tu_canal"
+  avatar: {activo: true}          # perfil, posición y tamaño: config/default.yml -> avatar
+
+escenas:
+  - texto: "Hola, soy tu guía en datos e inteligencia artificial. Hoy te cuento cómo empezar."
+    tarjeta: {tipo: titulo, texto: "EMPIEZA EN *DATOS* HOY", cubos: piramide}
+
+  - texto: "Primero, no necesitas ser un genio de las matemáticas. Necesitas curiosidad."
+    tarjeta:
+      tipo: mito
+      texto: "*¿MITO O REALIDAD?*"
+      mito: "Tienes que ser genio de las matemáticas."
+      realidad: "Necesitas curiosidad y practicar con datos reales."
+
+  - texto: "Pídele ideas a una IA y copia este mensaje."
+    avatar: false                  # esta escena necesita todo el espacio: el avatar baja y vuelve
+    tarjeta:
+      tipo: chat
+      texto: "PÍDELE *IDEAS* A LA IA"
+      etiqueta: "Copia este mensaje"
+      mensaje: "Dame tres preguntas que pueda responder con datos públicos de mi ciudad."
+      resaltar: ["tres preguntas"]
+
+  - texto: "Con una consulta de SQL cuentas cuántos reportes hay por barrio."
+    tarjeta:
+      tipo: codigo
+      titulo: "*CONSULTA* CON SQL"
+      texto: |
+        SELECT barrio, COUNT(*) AS total
+        FROM reportes
+        GROUP BY barrio;
+
+  - texto: "Sígueme y aprende datos e inteligencia artificial paso a paso."
+    tarjeta: {tipo: titulo, texto: "SÍGUEME PARA *MÁS*", cubos: torre}
