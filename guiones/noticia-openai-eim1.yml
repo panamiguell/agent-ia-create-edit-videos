@@ -1,7 +1,6 @@
 # Noticia: OpenAI vuelve a probar EIM-1, el modelo que escribió poesía y "celebró una boda".
 # Fuente: The Verge · Dominic Preston · 2026-12-24 · leído completo antes de escribir.
 # Solo se afirma lo que dice la nota; lo que es de OpenAI se atribuye a OpenAI.
-# El avatar está en el PR 5: cuando se una, agrega `avatar: {activo: true}` dentro de config.
 titulo: "OpenAI vuelve a probar el modelo que escribió poesía y celebró una boda"
 fuente:
   nombre: "The Verge"
@@ -9,6 +8,7 @@ fuente:
   fecha: "2026-12-24"
 config:
   motor: animado
+  avatar: {activo: true}
 
 escenas:
   - texto: "Una IA que escribe poesía, propone matrimonio y hasta nombra a una hija. Suena a película, pero OpenAI lo contó de verdad."
