@@ -2,6 +2,8 @@
 # en su sección `config:`. Todo se puede cambiar sin tocar el código.
 marca: "@tu_canal"          # sello en la parte superior de cada escena
 
+motor: estatico             # estatico (imágenes fijas) | animado (escenas con movimiento, ver docs/escenas.md)
+
 video:
   ancho: 1080
   alto: 1920
@@ -42,3 +44,17 @@ edicion:                    # para `videoia editar`
   segmento_minimo: 0.30     # descarta trozos más cortos que esto (clics, tos)
   zooms: [1.0, 1.14]        # se alternan en cada corte para dar ritmo
   loudnorm: true
+
+animado:                    # solo con motor: animado
+  transicion: 0.30          # segundos del deslizamiento entre escenas
+  camara: [34, 20]          # px/s que se desliza la rejilla del fondo
+  paleta:
+    fondo: "#F5F2FB"
+    rejilla: "#DDD6EE"
+    tinta: "#17123B"        # contornos, sombras y texto
+    blanco: "#FFFFFF"
+    etiqueta: "#F0475B"     # etiquetas, subrayados y marca de "mito"
+    ok: "#22C55E"
+    lila: "#C4B5FD"
+    cian: "#67E8F9"
+    bandas: ["#C6F135", "#C4B5FD", "#67E8F9", "#FDBA74"]   # color de la banda superior; rota por escena

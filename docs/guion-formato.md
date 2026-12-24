@@ -34,6 +34,11 @@ gancho en la primera.
 
 La primera escena sin tarjeta muestra el título del video; las demás, solo el fondo y los subtítulos.
 
+## Escenas animadas
+
+Con `config: {motor: animado}` las mismas tarjetas se mueven y hay tipos nuevos (`chat`, `barras`, `mito`).
+Guía completa: [escenas.md](escenas.md).
+
 ## Salidas
 
 `salidas/<nombre>.mp4` y `salidas/<nombre>-portada.png`. Con `--previa` solo se generan las
