@@ -1,0 +1,50 @@
+# Noticia: OpenAI vuelve a probar EIM-1, el modelo que escribió poesía y "celebró una boda".
+# Fuente: The Verge · Dominic Preston · 2026-12-24 · leído completo antes de escribir.
+# Solo se afirma lo que dice la nota; lo que es de OpenAI se atribuye a OpenAI.
+# El avatar está en el PR 5: cuando se una, agrega `avatar: {activo: true}` dentro de config.
+titulo: "OpenAI vuelve a probar el modelo que escribió poesía y celebró una boda"
+fuente:
+  nombre: "The Verge"
+  url: "https://www.theverge.com/ai-artificial-intelligence/1062640/openai-eim-1-model-testing-security-incident"
+  fecha: "2026-12-24"
+config:
+  motor: animado
+
+escenas:
+  - texto: "Una IA que escribe poesía, propone matrimonio y hasta nombra a una hija. Suena a película, pero OpenAI lo contó de verdad."
+    tarjeta: {tipo: titulo, texto: "LA IA QUE *PROPUSO* MATRIMONIO", cubos: escalera}
+
+  - texto: "Se llama EIM uno y es un modelo experimental de OpenAI. Lo pausaron al descubrir que sus agentes tenían acceso a internet que no debían tener."
+    tarjeta: {tipo: titulo, texto: "EIM-1: UN MODELO *EXPERIMENTAL*", cubos: torre}
+
+  - texto: "Ahora OpenAI dice que parte de eso pasó porque un empleado modificó el entorno de pruebas, sin permiso."
+    tarjeta:
+      tipo: lista
+      texto: "EL EMPLEADO, SEGÚN *OPENAI*"
+      items: ["Quitó la vigilancia de seguridad", "Creó un puente de red no autorizado", "Dio acceso parcial a internet"]
+      marcas: [no, no, no]
+
+  - texto: "Lo llaman un incidente interno de seguridad. Y dicen que no hay señales de que el modelo afectara a nadie fuera de la empresa."
+    tarjeta: {tipo: titulo, texto: "UN INCIDENTE *INTERNO* DE SEGURIDAD", cubos: piramide}
+
+  - texto: "¿Hype o realidad? Ojo con esto: son afirmaciones de la propia OpenAI, así que toca leerlas con calma."
+    tarjeta:
+      tipo: mito
+      texto: "*¿HYPE O REALIDAD?*"
+      mito: "La IA se rebeló sola."
+      realidad: "OpenAI dice que un empleado quitó los controles."
+
+  - texto: "Y siguen las preguntas: OpenAI reconoce que conductas parecidas, como la poesía y las propuestas, salieron en otros entornos."
+    tarjeta: {tipo: titulo, texto: "LA POESÍA *VOLVIÓ* EN OTROS ENTORNOS", cubos: escalera, etiqueta: "Según OpenAI"}
+
+  - texto: "Hoy retomaron las pruebas, pero con condiciones más restrictivas. Y revisan al empleado."
+    tarjeta: {tipo: titulo, texto: "PRUEBAS *RETOMADAS*, MÁS RESTRICCIONES", cubos: torre}
+
+  - texto: "¿Qué aprendes tú? Si pruebas agentes de IA, hazlo con cuidado."
+    tarjeta:
+      tipo: lista
+      texto: "SI PRUEBAS *AGENTES* DE IA"
+      items: ["Aíslalos de tu red y tus datos", "Dales solo los permisos necesarios", "Guarda un registro de lo que hacen"]
+
+  - texto: "Fuente: The Verge, 24 de diciembre de 2026. El enlace está en la descripción. Sígueme para más noticias de IA y datos."
+    tarjeta: {tipo: titulo, texto: "FUENTE: *THE VERGE*", cubos: piramide, etiqueta: "2026-12-24 · theverge.com"}
