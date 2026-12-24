@@ -18,7 +18,7 @@ pip install -r requirements-opcional.txt     # instala edge-tts y piper-tts
 - La narración se cachea en `.cache/tts/`: una escena que no cambia no vuelve a enviarse.
 
 Cambiar de voz: `voz.edge` en `config/default.yml` (o en el `config:` de un guion). Voces en español para probar:
-`es-CO-GonzaloNeural`, `es-CO-SalomeNeural`, `es-MX-DaliaNeural`, `es-MX-JorgeNeural`. Ritmo: `voz.ritmo_edge: "-10%"`.
+`es-CO-GonzaloNeural`, `es-CO-SalomeNeural`, `es-MX-DaliaNeural`, `es-MX-JorgeNeural`. Ritmo: `voz.ritmo_edge` (por defecto `"+25%"`, o sea 1,25x, porque a 1,0x se sentía lenta; `"+0%"` es el normal, `"-10%"` más lenta). Se puede cambiar solo en un guion con `config: {voz: {ritmo_edge: "+15%"}}`.
 
 ## Respaldo offline: Piper
 

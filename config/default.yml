@@ -30,7 +30,7 @@ subtitulos:
 voz:
   proveedor: auto           # auto (edge > piper > silencio) | edge | piper | silencio | pyttsx3 | espeak
   edge: es-MX-JorgeNeural   # voz de Edge elegida por Miguel (envía el texto a Microsoft)
-  ritmo_edge: "+0%"         # Edge: "-10%" más lenta, "+10%" más rápida
+  ritmo_edge: "+25%"        # Edge: "+0%" normal, "+25%" = 1,25x (por defecto), "-10%" más lenta
   piper: es_MX-ald-medium   # voz offline alternativa
   ritmo: 1.1                # piper: 1.0 normal, mayor = más lenta
   voz: null                 # solo pyttsx3/espeak: parte del nombre de la voz
