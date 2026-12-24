@@ -10,9 +10,12 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import zlib
+
 from PIL import Image, ImageDraw
 
 from . import estilo as E
+from . import iconos
 
 W, H = 1080, 1920
 MARGEN = 64
@@ -76,33 +79,75 @@ class Escena:
         return E.caja(ancho, alto, relleno or self.pal["blanco"], self.pal["tinta"], 6, radio, 10)
 
 
+# ====================================================================== decoración
+class Deco:
+    """Objeto decorativo bajo el título: cubos isométricos o un icono de pixeles (docs/escenas.md#decoracion)."""
+
+    def __init__(self, tipo: str, nombre: str, ctx: "Ctx", ancho_max: int = 760, alto_max: int = 450):
+        self.tipo, self.nombre = tipo, nombre
+        pal = ctx.pal
+        if tipo == "icono":
+            self.icono = iconos.IconoPixel(nombre, max(8, min(ancho_max, alto_max - 20) // iconos.N), pal, ctx.banda)
+            return
+        self.colores = [pal["lila"], pal["cian"], ctx.banda, pal["etiqueta"]]
+        self.tinta = pal["tinta"]
+        lado = 150
+        celdas = E.disposicion_cubos(nombre, lado)
+        xs, ys = [c[0] for c in celdas], [c[1] for c in celdas]
+        k = min(1.0, ancho_max / ((max(xs) - min(xs)) + 1.732 * lado), alto_max / ((max(ys) - min(ys)) + 2 * lado))
+        self.lado = int(lado * k)
+        self.celdas = E.disposicion_cubos(nombre, self.lado)
+        xs, ys = [c[0] for c in self.celdas], [c[1] for c in self.celdas]
+        self.dx = -(min(xs) + max(xs) + int(1.732 * self.lado)) // 2
+        self.dy = -min(ys)
+
+    def dibujar(self, img, t: float, cx: float, ytop: float) -> None:
+        if self.tipo == "icono":
+            self.icono.dibujar(img, t, cx, ytop)
+            return
+        oy = ytop + 20 + self.dy + E.oscila(t, 2.6, 7)
+        for x, y, kk, n in self.celdas:
+            p = E.rebote(E.prog(t, 0.2 + 0.1 * n, 0.4))
+            spr = E.cubo(self.lado, self.colores[min(kk, 3)], self.tinta)
+            E.pegar(img, spr, cx + self.dx + x - 8, oy + y - 8 - (1 - p) * 380, E.lim(p * 2))
+
+
+def resolver_deco(datos: dict, ctx: "Ctx", texto: str) -> tuple[str, str] | None:
+    """Decoración de una escena: la que pidas (`deco:`), o una automática que combina con el texto.
+
+    Automática = icono si el texto lo sugiere (seguridad -> candado...), si no una figura de cubos o un icono
+    elegidos por el título del video, sin repetir dentro del mismo video.
+    """
+    sel = str(datos.get("deco") or datos.get("cubos") or "auto").lower()
+    if sel in ("ninguno", "ninguna"):
+        return None
+    usados: set = ctx.extra.setdefault("usados", set())
+    if sel in iconos.FORMAS:
+        elegido = ("icono", sel)
+    elif sel in E.PRESETS_CUBOS:
+        elegido = ("cubos", sel)
+    else:
+        ic = iconos.elegir_icono(texto)
+        elegido = ("icono", ic) if ic and ("icono", ic) not in usados else None
+        if elegido is None:
+            opciones = [("cubos", n) for n in E.PRESETS_CUBOS] + [("icono", n) for n in iconos.GENERICOS]
+            libres = [o for o in opciones if o not in usados] or opciones
+            elegido = libres[zlib.crc32(f"{ctx.rng}|{ctx.indice}|{texto}".encode()) % len(libres)]
+    usados.add(elegido)
+    return elegido
+
+
 # ====================================================================== titulo
 class Titulo(Escena):
-    """Gancho / cierre: título enorme en la banda y un montón de cubos que se arma abajo."""
+    """Gancho / cierre: título enorme en la banda y, debajo, un icono de pixeles o cubos que se arman."""
 
     def preparar(self) -> None:
-        nombre = self.d.get("cubos") or ("escalera", "piramide", "torre")[self.c.indice % 3]
-        self.cubos = None if nombre == "ninguno" else nombre
+        r = resolver_deco(self.d, self.c, str(self.d.get("texto", "")))
+        self.deco = Deco(*r, self.c) if r else None
 
     def dibujar(self, img, t):
-        if not self.cubos:
-            return
-        lado = 150
-        celdas = E.disposicion_cubos(self.cubos, lado)
-        xs, ys = [c[0] for c in celdas], [c[1] for c in celdas]
-        ancho_c = (max(xs) - min(xs)) + int(1.732 * lado)
-        alto_c = (max(ys) - min(ys)) + 2 * lado
-        k = min(1.0, 760 / ancho_c, 450 / alto_c)
-        lado = int(lado * k)
-        celdas = E.disposicion_cubos(self.cubos, lado)
-        xs, ys = [c[0] for c in celdas], [c[1] for c in celdas]
-        ox = W // 2 - (min(xs) + max(xs) + int(1.732 * lado)) // 2
-        oy = Y_CONTENIDO + 20 - min(ys) + E.oscila(t, 2.6, 7)
-        colores = [self.pal["lila"], self.pal["cian"], self.pal["banda_a"], self.pal["etiqueta"]]
-        for x, y, kk, n in celdas:
-            p = E.rebote(E.prog(t, 0.2 + 0.1 * n, 0.4))
-            spr = E.cubo(lado, colores[min(kk, 3)] if kk < 3 else colores[3], self.pal["tinta"])
-            E.pegar(img, spr, ox + x - 8, oy + y - 8 - (1 - p) * 380, E.lim(p * 2))
+        if self.deco:
+            self.deco.dibujar(img, t, W // 2, Y_CONTENIDO)
 
 
 # ====================================================================== stat
@@ -432,21 +477,315 @@ class Vacia(Escena):
     titulo_clave = None
 
     def preparar(self) -> None:
-        self.cubos = ("torre", "piramide", "escalera")[self.c.indice % 3]
+        r = resolver_deco(self.d, self.c, str(self.c.titulo_video) + str(self.c.indice))
+        self.deco = Deco(*r, self.c, 700, 400) if r else None
 
     def dibujar(self, img, t):
-        lado = 100
-        celdas = E.disposicion_cubos(self.cubos, lado)
-        xs, ys = [c[0] for c in celdas], [c[1] for c in celdas]
-        ox = W // 2 - (min(xs) + max(xs) + int(1.732 * lado)) // 2
-        oy = 300 - min(ys) + E.oscila(t, 2.6, 9)
-        colores = [self.pal["lila"], self.pal["cian"], self.c.banda, self.pal["etiqueta"]]
-        for x, y, k, n in celdas:
-            p = E.rebote(E.prog(t, 0.1 + 0.08 * n, 0.4))
-            E.pegar(img, E.cubo(lado, colores[min(k, 3)], self.pal["tinta"]), ox + x - 8, oy + y - 8 - (1 - p) * 300, E.lim(p * 2))
+        if self.deco:
+            self.deco.dibujar(img, t, W // 2, 330)
+
+
+# ====================================================================== flujo
+class Flujo(Escena):
+    """Diagrama de pasos con flechas: `pasos: [Datos, Limpieza, Modelo]` (hasta 5). Cada paso entra y la flecha crece."""
+
+    def preparar(self) -> None:
+        self.pasos = [str(x) for x in self.d.get("pasos", [])][:5]
+        n = max(1, len(self.pasos))
+        self.gap = 46 if n <= 4 else 30
+        self.h = int(min(132, (Y_FIN - Y_CONTENIDO - self.gap * (n - 1)) / n))
+        cols = [self.pal["lila"], self.pal["cian"], self.c.banda, self.pal["bandas"][3], self.pal["lila"]]
+        self.nodos = []
+        for i, p in enumerate(self.pasos):
+            lineas, tam = E.texto_ajustado(p, 540, self.h - 24, 54, 26, max_lineas=2)
+            card = E.caja(740, self.h, cols[i % len(cols)], self.pal["tinta"], 6, 24, 9).copy()
+            num = E.caja(self.h - 36, self.h - 36, self.pal["blanco"], self.pal["tinta"], 5, self.h, 0).copy()
+            n_spr = E.texto_sprite(str(i + 1), "titulo", int((self.h - 36) * 0.62), self.pal["tinta"])
+            num.paste(n_spr, ((num.width - n_spr.width) // 2, (num.height - n_spr.height) // 2 + 2), n_spr)
+            card.paste(num, (18, 18), num)
+            self.nodos.append((card, [E.texto_sprite(ln, "texto", tam, self.pal["tinta"]) for ln in lineas], tam))
+
+    def dibujar(self, img, t):
+        n = max(1, len(self.pasos))
+        paso = max(0.35, min(0.9, (self.c.dur - 1.0) / n))
+        d = ImageDraw.Draw(img)
+        for i, (card, txts, tam) in enumerate(self.nodos):
+            t0 = 0.2 + paso * i
+            p = E.salida(E.prog(t, t0, 0.35))
+            x = (70 if i % 2 == 0 else 270)
+            y = Y_CONTENIDO + i * (self.h + self.gap)
+            xs = x + (1 - p) * (-420 if i % 2 == 0 else 420)
+            E.pegar(img, card, xs, y, E.lim(p * 1.6))
+            for k, spr in enumerate(txts):
+                lh = int(tam * 1.18)
+                E.pegar(img, spr, xs + self.h + 14, y + self.h // 2 - len(txts) * lh // 2 + k * lh + 4, E.lim(p * 1.6))
+            if i < len(self.nodos) - 1:
+                q = E.salida(E.prog(t, t0 + 0.28, 0.25))
+                if q > 0.05:
+                    ax, y0 = 540, y + self.h + 2
+                    y1 = y0 + (self.gap - 4) * q
+                    d.line((ax, y0, ax, y1), fill=self.pal["tinta"], width=9)
+                    if q > 0.8:
+                        d.polygon([(ax - 17, y1 - 6), (ax + 17, y1 - 6), (ax, y1 + 9)], fill=self.pal["tinta"])
+
+
+# ====================================================================== linea de tiempo
+class LineaTiempo(Escena):
+    """Línea de tiempo vertical: `eventos: ["24 dic | OpenAI retoma las pruebas", ...]` (hasta 4)."""
+
+    def preparar(self) -> None:
+        self.ev = []
+        for e in self.d.get("eventos", [])[:4]:
+            if isinstance(e, dict):
+                fecha, txt = str(e.get("fecha", "")), str(e.get("texto", ""))
+            else:
+                e = str(e)
+                sep = " | " if " | " in e else ": "
+                fecha, _, txt = e.partition(sep)
+                if not txt:
+                    fecha, txt = "", e
+            self.ev.append((fecha.strip(), txt.strip()))
+        n = max(1, len(self.ev))
+        self.fila = int(min(150, (Y_FIN - Y_CONTENIDO) / n))
+        self.cards, self.pills = [], []
+        for fecha, txt in self.ev:
+            lineas, tam = E.texto_ajustado(txt, 640, self.fila - 40, 44, 26, max_lineas=3)
+            card = E.caja(700, self.fila - 24, self.pal["blanco"], self.pal["tinta"], 6, 22, 8)
+            card = card.copy()
+            lh = int(tam * 1.18)
+            for k, ln in enumerate(lineas):
+                spr = E.texto_sprite(ln, "texto", tam, self.pal["tinta"])
+                card.paste(spr, (24, (self.fila - 24 - len(lineas) * lh) // 2 + k * lh + 2), spr)
+            self.cards.append(card)
+            if fecha:
+                ft, tamf = E.texto_ajustado(fecha.upper(), 190, 60, 40, 22, "titulo", 1.0, 1)
+                f = E.texto_sprite(ft[0], "titulo", tamf, self.pal["blanco"])
+                pill = E.caja(f.width + 30, 58, self.pal["tinta"], self.pal["tinta"], 4, 14, 0).copy()
+                pill.paste(f, (15, (58 - f.height) // 2 + 2), f)
+                self.pills.append(pill)
+            else:
+                self.pills.append(None)
+
+    def dibujar(self, img, t):
+        n = max(1, len(self.ev))
+        paso = max(0.35, min(0.9, (self.c.dur - 1.0) / n))
+        d = ImageDraw.Draw(img)
+        xl = 300
+        centros = [Y_CONTENIDO + i * self.fila + self.fila // 2 - 12 for i in range(n)]
+        total = E.salida(E.prog(t, 0.1, 0.4 + paso * n))
+        if len(centros) > 1:
+            y1 = centros[0] + (centros[-1] - centros[0]) * total
+            d.line((xl, centros[0], xl, y1), fill=self.pal["tinta"], width=9)
+        for i, (card, pill) in enumerate(zip(self.cards, self.pills)):
+            t0 = 0.2 + paso * i
+            p = E.salida(E.prog(t, t0, 0.35))
+            cy = centros[i]
+            r = 22 * E.rebote(E.prog(t, t0, 0.3))
+            if r > 1:
+                d.ellipse((xl - r, cy - r, xl + r, cy + r), fill=self.c.banda, outline=self.pal["tinta"], width=6)
+            E.pegar(img, card, 350 + (1 - p) * 500, cy - (self.fila - 24) // 2, E.lim(p * 1.6))
+            if pill is not None:
+                E.pegar(img, pill, xl - 34 - pill.width - (1 - p) * 200, cy - 29, E.lim(p * 1.6))
+
+
+# ====================================================================== comparar
+class Comparar(Escena):
+    """Dos columnas lado a lado: `izq: {titulo, items}`, `der: {titulo, items}` (antes/después, A/B, mito/real)."""
+
+    def preparar(self) -> None:
+        zona = Y_FIN - Y_CONTENIDO - 10
+        hh = 84
+        lados = [self.d.get("izq", {}), self.d.get("der", {})]
+        items = [[str(x) for x in dat.get("items", [])][:5] for dat in lados]
+        tam = 46
+        while tam > 22:  # un solo tamaño para las dos columnas
+            f = E.fuente("texto", tam)
+            bloques = [[E.envolver(it, f, 380) for it in col] for col in items]
+            alto = max(sum(len(b) * int(tam * 1.16) + 20 for b in col) for col in bloques)
+            if alto <= zona - hh - 30:
+                break
+            tam -= 2
+        alto_card = int(min(zona, max(300, alto + hh + 40)))
+        self.tam, self.bloques, self.cards = tam, bloques, []
+        for k, dat in enumerate(lados):
+            t_lineas, t_tam = E.texto_ajustado(str(dat.get("titulo", "")).upper(), 400, 60, 54, 28, "titulo", 1.0, 1)
+            fondo = self.pal["tinta"] if k == 0 else self.c.banda
+            letra = self.pal["blanco"] if k == 0 else self.pal["tinta"]
+            card = E.caja(470, alto_card, self.pal["blanco"], self.pal["tinta"], 6, 24, 9).copy()
+            ImageDraw.Draw(card).rounded_rectangle((3, 3, 467, hh), 22, fill=fondo, outline=self.pal["tinta"], width=6)
+            ts = E.texto_sprite(t_lineas[0] if t_lineas else "", "titulo", t_tam, letra)
+            card.paste(ts, ((470 - ts.width) // 2, (hh - ts.height) // 2 + 6), ts)
+            self.cards.append(card)
+
+    def dibujar(self, img, t):
+        d = ImageDraw.Draw(img)
+        tam, lh = self.tam, int(self.tam * 1.16)
+        for c, card in enumerate(self.cards):
+            x = 50 + c * 510
+            p = E.salida(E.prog(t, 0.1 + 0.12 * c, 0.35))
+            E.pegar(img, card, x + (1 - p) * (-300 if c == 0 else 300), Y_CONTENIDO - 5, p)
+            y = Y_CONTENIDO - 5 + 84 + 26
+            for k, lineas in enumerate(self.bloques[c]):
+                t0 = 0.55 + 0.4 * k + 0.12 * c
+                q = E.salida(E.prog(t, t0, 0.3))
+                for j, ln in enumerate(lineas):
+                    E.pegar(img, E.texto_sprite(ln, "texto", tam, self.pal["tinta"]), x + 62 + (1 - q) * 30, y + j * lh, q)
+                if q > 0.1:
+                    r = 11 * E.rebote(E.prog(t, t0, 0.25))
+                    d.ellipse((x + 30 - r, y + lh // 2 - r + 2, x + 30 + r, y + lh // 2 + r + 2),
+                              fill=self.pal["etiqueta"] if c == 0 else self.pal["ok"], outline=self.pal["tinta"], width=3)
+                y += len(lineas) * lh + 20
+        pv = E.rebote(E.prog(t, 0.5, 0.35))
+        r = 46 * pv
+        if r > 2:
+            cy = Y_CONTENIDO + 38
+            d.ellipse((540 - r, cy - r, 540 + r, cy + r), fill=self.pal["etiqueta"], outline=self.pal["tinta"], width=6)
+            vs = E.texto_sprite("VS", "titulo", 46, self.pal["blanco"])
+            if pv > 0.9:
+                E.pegar(img, vs, 540 - vs.width // 2, cy - vs.height // 2 + 2)
+
+
+# ====================================================================== cita
+class Cita(Escena):
+    """Una frase textual con su autor: `texto` (título), `cita`, `autor`. Las palabras aparecen al ritmo de la voz."""
+
+    def preparar(self) -> None:
+        cita = str(self.d.get("cita", "")).strip().strip('"“”«»')
+        self.ln, self.tam = E.texto_ajustado(cita, 800, 330, 60, 30, max_lineas=8)
+        f = E.fuente("texto", self.tam)
+        self.lh = int(self.tam * 1.22)
+        self.palabras = []  # (x, y, palabra)
+        for j, ln in enumerate(self.ln):
+            x = 0.0
+            for w in ln.split():
+                self.palabras.append((x, j * self.lh, w))
+                x += f.getlength(w + " ")
+        self.alto = int(min(Y_FIN - Y_CONTENIDO - 30, len(self.ln) * self.lh + 120))
+        self.card = self.tarjeta(960, self.alto)
+        self.comillas = E.texto_sprite("\u201c", "titulo", 230, self.c.banda, self.pal["tinta"], 7)
+        autor = str(self.d.get("autor", "")).upper()
+        self.autor = None
+        if autor:
+            a = E.texto_sprite("— " + autor, "titulo", 40, self.pal["blanco"])
+            self.autor = E.caja(a.width + 44, 66, self.pal["tinta"], self.pal["tinta"], 4, 14, 0).copy()
+            self.autor.paste(a, (22, (66 - a.height) // 2 + 4), a)
+
+    def dibujar(self, img, t):
+        pc = E.salida(E.prog(t, 0.1, 0.35))
+        y0 = Y_CONTENIDO + 40 + int((1 - pc) * 70)
+        E.pegar(img, self.card, 60, y0, pc)
+        E.pegar(img, self.comillas, 80, y0 - 70 + (1 - pc) * 70, pc)
+        d = ImageDraw.Draw(img)
+        f = E.fuente("texto", self.tam)
+        n = len(self.palabras)
+        vistas = int(n * E.lineal((t - 0.45) / max(0.6, self.c.dur * 0.7 - 0.45)))
+        base = (self.alto - len(self.ln) * self.lh) // 2 + 20
+        for k, (x, y, w) in enumerate(self.palabras[:vistas + 1]):
+            if k <= vistas:
+                d.text((100 + x, y0 + base + y), w, font=f, fill=self.pal["tinta"])
+        if self.autor is not None:
+            pa = E.rebote(E.prog(t, 0.6, 0.35))
+            E.pegar(img, self.autor, 1020 - self.autor.width - 20, y0 + self.alto - 22 + (1 - E.lim(pa)) * 40, E.lim(pa))
+
+
+# ====================================================================== tabla
+class Tabla(Escena):
+    """Tabla que se llena fila por fila: `columnas: [Herramienta, Para qué]`, `filas: [[SQL, Consultar], ...]`, `resaltar: [0]`."""
+
+    def preparar(self) -> None:
+        self.cols = [str(c) for c in self.d.get("columnas", [])][:4]
+        self.filas = [[str(c) for c in f] for f in self.d.get("filas", [])][:5]
+        self.res = {int(i) for i in self.d.get("resaltar", [])}
+        nc = max(1, len(self.cols))
+        self.ancho = 960
+        cw = self.ancho // nc
+        self.hh = 84
+        self.rh = int(min(110, (Y_FIN - Y_CONTENIDO - self.hh - 14) / max(1, len(self.filas))))
+        self.cw = cw
+        self.cab = self._fila(self.cols, self.hh, self.pal["tinta"], self.pal["blanco"], "titulo", 40, True)
+        self.rows = []
+        claro = E.aclarar(self.pal["lila"], 0.55)
+        for i, f in enumerate(self.filas):
+            fondo = self.c.banda if i in self.res else (self.pal["blanco"] if i % 2 == 0 else claro)
+            self.rows.append(self._fila(f, self.rh, fondo, self.pal["tinta"], "texto", 44, False))
+
+    def _fila(self, celdas, alto, fondo, color, clase, tam_max, cab) -> Image.Image:
+        im = Image.new("RGBA", (self.ancho + 12, alto + 6), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.rectangle((0, 0, self.ancho + 5, alto + 2), fill=self.pal["tinta"])
+        d.rectangle((6, 3, self.ancho - 1 + 0, alto - 1), fill=fondo)
+        for k, c in enumerate(celdas):
+            lineas, tam = E.texto_ajustado(c.upper() if cab else c, self.cw - 40, alto - 16, tam_max, 22, clase,
+                                           1.0 if cab else 1.12, 2)
+            f = E.fuente(clase, tam)
+            lh = int(tam * (1.0 if cab else 1.12))
+            for j, ln in enumerate(lineas):
+                spr = E.texto_sprite(ln, clase, tam, color)
+                im.paste(spr, (k * self.cw + (self.cw - spr.width) // 2 + 3,
+                               (alto - len(lineas) * lh) // 2 + j * lh + (4 if cab else 2)), spr)
+            if k:
+                d.line((k * self.cw + 3, 0, k * self.cw + 3, alto), fill=self.pal["tinta"], width=4)
+        return im
+
+    def dibujar(self, img, t):
+        p = E.salida(E.prog(t, 0.1, 0.3))
+        x, y = 60, Y_CONTENIDO + 10
+        E.pegar(img, self.cab, x, y - (1 - p) * 60, p)
+        paso = max(0.3, min(0.8, (self.c.dur - 1.0) / max(1, len(self.rows))))
+        for i, r in enumerate(self.rows):
+            q = E.salida(E.prog(t, 0.45 + paso * i, 0.3))
+            E.pegar(img, r, x, y + self.hh + i * self.rh + (1 - q) * 70, q)
+
+
+# ====================================================================== capas
+class Capas(Escena):
+    """Diagrama de capas 3D: `capas: [Datos, Modelo, App]` (de abajo hacia arriba, hasta 4). Cada placa cae y se etiqueta."""
+
+    def preparar(self) -> None:
+        self.nombres = [str(c) for c in self.d.get("capas", [])][:4]
+        n = max(1, len(self.nombres))
+        zona = Y_FIN - Y_CONTENIDO
+        self.lado = int(max(110, min(210, (zona - 16) / (1.3 + 0.75 * (n - 1)))))  # menos capas = placas más grandes
+        self.grosor = int(self.lado * 0.3)
+        self.alto_losa = self.lado + self.grosor + 16
+        self.sp = int(self.lado * 0.75) if n > 1 else 0
+        cols = [self.pal["lila"], self.pal["cian"], self.c.banda, self.pal["bandas"][3]]
+        self.losas = [E.losa(self.lado, self.grosor, cols[i % 4], self.pal["tinta"]) for i in range(n)]
+        self.etq = []
+        for i, nom in enumerate(self.nombres):
+            lineas, tam = E.texto_ajustado(nom.upper(), 330, 100, 56, 28, "titulo", 1.05, 2)
+            lh = int(tam * 1.08)
+            spr = [E.texto_sprite(ln, "titulo", tam, self.pal["tinta"]) for ln in lineas]
+            ancho = max(s.width for s in spr) + 40
+            alto = len(spr) * lh + 26
+            caja = E.caja(ancho, alto, self.pal["blanco"], self.pal["tinta"], 5, 16, 6).copy()
+            for k, sp_ in enumerate(spr):
+                caja.paste(sp_, (20, 14 + k * lh + 4), sp_)
+            self.etq.append(caja)
+
+    def dibujar(self, img, t):
+        n = len(self.losas)
+        d = ImageDraw.Draw(img)
+        paso = max(0.35, min(0.8, (self.c.dur - 1.0) / max(1, n)))
+        cx = 340
+        base = Y_FIN - self.alto_losa - 6
+        for i, losa in enumerate(self.losas):  # la primera es la base
+            t0 = 0.2 + paso * i
+            p = E.rebote(E.prog(t, t0, 0.5))
+            y = base - i * self.sp + E.oscila(t, 2.4, 4, i * 0.8)
+            E.pegar(img, losa, cx - losa.width // 2, y - (1 - p) * 420, E.lim(p * 2.2))
+            q = E.salida(E.prog(t, t0 + 0.3, 0.3))
+            if q > 0.05:
+                yc = int(y + self.alto_losa * 0.42)
+                xs = cx + int(self.lado * 0.866) + 6
+                xe = 610
+                d.line((xs, yc, xs + (xe - xs) * q, yc), fill=self.pal["tinta"], width=6)
+                et = self.etq[i]
+                E.pegar(img, et, xe - 4 + (1 - q) * 120, yc - et.height // 2, q)
 
 
 REGISTRO: dict[str, type[Escena]] = {
     "titulo": Titulo, "stat": Stat, "lista": Lista, "chat": Chat, "codigo": Codigo,
     "barras": Barras, "mito": Mito, "imagen": Imagen, "vacia": Vacia,
+    "flujo": Flujo, "linea_tiempo": LineaTiempo, "comparar": Comparar, "cita": Cita, "tabla": Tabla, "capas": Capas,
 }

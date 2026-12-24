@@ -21,7 +21,8 @@ Primero un MVP que saque videos, luego mejoras por iteraciones pequeñas.
 - [ ] Transcripción probada en la PC de Miguel (`--transcribir`) y tiempos por palabra reales.
 - [ ] Música de fondo con bajada automática bajo la voz (ducking).
 - [x] Movimiento en las escenas sin encarecer el render: motor `animado` (docs/escenas.md), ~0,5 s de render por segundo de video.
-- [ ] Más escenas: línea de tiempo, tabla que se llena, comparación lado a lado, objetos 3D propios (reutilizables).
+- [x] Más escenas: flujo, línea de tiempo, comparación, cita, tabla y capas 3D; 18 iconos de pixeles y 8 figuras de cubos; el fondo, la banda y las transiciones varían según el título del video.
+- [ ] Más escenas: mapa de ideas, ranking, antes/después con imagen, objetos 3D propios (reutilizables).
 - [x] Avatar como capa dentro del motor animado (`config: {avatar: {activo: true}}`, docs/escenas.md#avatar).
 - [ ] Plantillas de guion por tipo de video: tutorial, mito vs realidad, "aprende X en 60 s".
 

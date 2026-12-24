@@ -142,6 +142,19 @@ def envolver(texto: str, f: ImageFont.FreeTypeFont, ancho: int) -> list[str]:
     return lineas
 
 
+def texto_ajustado(texto: str, ancho: int, alto: int, tam_max: int, tam_min: int = 26, clase: str = "texto",
+                   interlineado: float = 1.18, max_lineas: int = 7) -> tuple[list[str], int]:
+    """Líneas y tamaño más grande con el que el texto cabe en `ancho` x `alto`."""
+    lineas, tam = [], tam_max
+    for tam in range(tam_max, tam_min - 1, -2):
+        f = fuente(clase, tam)
+        lineas = envolver(texto, f, ancho)
+        if len(lineas) <= max_lineas and len(lineas) * int(tam * interlineado) <= alto \
+                and all(f.getlength(ln) <= ancho for ln in lineas):
+            break
+    return lineas, tam
+
+
 # ---------------------------------------------------------------- texto con marcas
 # *así* = bloque oscuro con letras blancas; _así_ = subrayado de color de etiqueta.
 _PAT = re.compile(r"(\*[^*]+\*|(?<!\w)_[^_]+_(?!\w))")
@@ -271,6 +284,11 @@ PRESETS_CUBOS = {
     "escalera": [(i, 0, k) for i in range(4) for k in range(i + 1)],
     "piramide": [(0, 0, 0), (1, 0, 0), (0, 1, 0), (1, 1, 0), (0, 0, 1), (1, 0, 1), (0, 0, 2)],
     "torre": [(0, 0, k) for k in range(5)],
+    "muralla": [(i, 0, 0) for i in range(4)] + [(1, 0, 1), (2, 0, 1), (1, 0, 2)],
+    "ele": [(0, 0, 0), (1, 0, 0), (2, 0, 0), (0, 1, 0), (0, 2, 0), (0, 0, 1), (0, 0, 2), (2, 0, 1)],
+    "puente": [(0, 0, 0), (0, 0, 1), (0, 0, 2), (3, 0, 0), (3, 0, 1), (3, 0, 2), (1, 0, 2), (2, 0, 2)],
+    "cruz": [(1, 0, 0), (0, 1, 0), (1, 1, 0), (2, 1, 0), (1, 2, 0), (1, 1, 1), (1, 1, 2)],
+    "zigzag": [(0, 0, 0), (1, 0, 0), (1, 1, 0), (1, 1, 1), (2, 1, 1), (2, 2, 1), (2, 2, 2), (3, 2, 2)],
 }
 
 
@@ -291,3 +309,23 @@ def calcular_banda_mascara(w: int, h_izq: int, h_der: int) -> Image.Image:
 
 def oscila(t: float, periodo: float = 2.4, amp: float = 8.0, fase: float = 0.0) -> float:
     return math.sin(2 * math.pi * t / periodo + fase) * amp
+
+
+@lru_cache(maxsize=64)
+def losa(lado: int, grosor: int, color: tuple, tinta: tuple) -> Image.Image:
+    """Placa isométrica (un cubo achatado), para diagramas de capas."""
+    ss = 3
+    s, g = lado * ss, grosor * ss
+    w, h = int(1.7320508 * s), s + g
+    pad = 8 * ss
+    im = Image.new("RGBA", (w + 2 * pad, h + 2 * pad), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    P = lambda x, y: (x + pad, y + pad)  # noqa: E731
+    sup = [P(w / 2, 0), P(w, s / 2), P(w / 2, s), P(0, s / 2)]
+    izq = [P(0, s / 2), P(w / 2, s), P(w / 2, s + g), P(0, s / 2 + g)]
+    der = [P(w / 2, s), P(w, s / 2), P(w, s / 2 + g), P(w / 2, s + g)]
+    for pts, col in ((sup, aclarar(color, 0.45)), (izq, color), (der, oscurecer(color, 0.22))):
+        d.polygon(pts, fill=col)
+    for pts in (sup, izq, der):
+        d.line(pts + [pts[0]], fill=tinta, width=5 * ss, joint="curve")
+    return im.resize((im.width // ss, im.height // ss), Image.LANCZOS)

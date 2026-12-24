@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 
 TIPOS_TARJETA = {"titulo", "stat", "lista", "codigo", "imagen"}  # motor estático
-TIPOS_ANIMADOS = TIPOS_TARJETA | {"chat", "barras", "mito", "vacia"}  # motor animado (docs/escenas.md)
+TIPOS_ANIMADOS = TIPOS_TARJETA | {"chat", "barras", "mito", "vacia", "flujo", "linea_tiempo", "comparar", "cita", "tabla", "capas"}  # motor animado (docs/escenas.md)
 
 
 class GuionError(ValueError):
