@@ -20,7 +20,8 @@ Principio: **la IA solo escribe el guion; Python hace el resto.** Un video nuevo
 > (`titulo`: texto; `stat`: valor, texto; `lista`: texto, items; `codigo`: texto en bloque `|`).
 > Usa SOLO datos verificables; si no estás seguro de una cifra, no la pongas.
 
-Ejemplo del resultado: `guiones/primer-empleo-datos.yml`.
+Ejemplo del resultado: `guiones/primer-empleo-datos.yml`. Para videos con movimiento (chat, gráficos, código)
+usa el prompt de [escenas.md](escenas.md#pedirle-un-guion-a-una-ia-pocos-tokens).
 
 ## ¿Y los agentes?
 

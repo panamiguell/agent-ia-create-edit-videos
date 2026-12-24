@@ -1,4 +1,4 @@
-"""Línea de comandos: python -m videoia <crear|editar|nuevo|voces|doctor>."""
+"""Línea de comandos: python -m videoia <crear|editar|nuevo|noticias|voces|doctor>."""
 from __future__ import annotations
 
 import argparse
@@ -54,6 +54,9 @@ def main(argv: list[str] | None = None) -> int:
     n = sub.add_parser("nuevo", help="copia la plantilla de guion")
     n.add_argument("nombre")
 
+    from .noticias import registrar_cli
+    registrar_cli(sub)
+
     sub.add_parser("instalar-voz", help="descarga la voz gratuita de Piper (~63 MB, una vez)")
     sub.add_parser("voces", help="lista las voces del sistema (pyttsx3)")
     sub.add_parser("doctor", help="revisa que todo esté instalado")
@@ -61,6 +64,13 @@ def main(argv: list[str] | None = None) -> int:
     a = p.parse_args(argv)
     if a.cmd == "doctor":
         return _doctor()
+    if a.cmd == "noticias":
+        from .noticias import NoticiasError, ejecutar
+        try:
+            return ejecutar(a)
+        except NoticiasError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
     if a.cmd == "instalar-voz":
         from .tts import instalar_voz_piper
         print(f"Lista: {instalar_voz_piper()}")

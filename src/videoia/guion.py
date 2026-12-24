@@ -6,7 +6,8 @@ from pathlib import Path
 
 import yaml
 
-TIPOS_TARJETA = {"titulo", "stat", "lista", "codigo", "imagen"}
+TIPOS_TARJETA = {"titulo", "stat", "lista", "codigo", "imagen"}  # motor estático
+TIPOS_ANIMADOS = TIPOS_TARJETA | {"chat", "barras", "mito", "vacia"}  # motor animado (docs/escenas.md)
 
 
 class GuionError(ValueError):
@@ -26,6 +27,7 @@ class Guion:
     escenas: list[Escena]
     config: dict = field(default_factory=dict)
     ruta: Path | None = None
+    fuente: dict | None = None  # {nombre, url, fecha} si el guion nace de una noticia
 
     @property
     def slug(self) -> str:
@@ -52,10 +54,12 @@ def cargar_guion(ruta: Path) -> Guion:
         if tarjeta is not None:
             if isinstance(tarjeta, str):
                 tarjeta = {"tipo": "titulo", "texto": tarjeta}
-            if tarjeta.get("tipo") not in TIPOS_TARJETA:
+            if tarjeta.get("tipo") not in TIPOS_ANIMADOS:
                 raise GuionError(
-                    f"{ruta}: escena {i}: tarjeta.tipo debe ser uno de {sorted(TIPOS_TARJETA)}"
+                    f"{ruta}: escena {i}: tarjeta.tipo debe ser uno de {sorted(TIPOS_ANIMADOS)}"
                 )
+        if "[REVISAR]" in texto or "[REVISAR]" in str(tarjeta):
+            raise GuionError(f"{ruta}: la escena {i} aún tiene la marca [REVISAR]: reescríbela antes de crear el video")
         audio = Path(e["audio"]) if e.get("audio") else None
         if audio and not audio.is_absolute():
             audio = ruta.parent / audio
@@ -65,4 +69,13 @@ def cargar_guion(ruta: Path) -> Guion:
         escenas=escenas,
         config=datos.get("config") or {},
         ruta=ruta,
+        fuente=_fuente(datos.get("fuente"), ruta),
     )
+
+
+def _fuente(f, ruta: Path) -> dict | None:
+    if f is None:
+        return None
+    if not isinstance(f, dict) or not all(f.get(k) for k in ("nombre", "url", "fecha")):
+        raise GuionError(f"{ruta}: `fuente` debe tener nombre, url y fecha")
+    return {k: str(f[k]) for k in ("nombre", "url", "fecha")}

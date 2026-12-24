@@ -7,6 +7,7 @@ from pathlib import Path
 from . import ffutil, tts
 from .config import cargar_config
 from .guion import Guion, cargar_guion
+from .noticias import descripcion_publicacion
 from .subtitulos import Palabra, estimar_palabras, generar_ass
 from .tarjetas import render_escena
 
@@ -31,6 +32,22 @@ def planificar(guion: Guion, cfg: dict) -> tuple[list[dict], list[Palabra]]:
     return plan, palabras
 
 
+def _audio_wav(plan: list[dict], destino: Path, tmp: Path) -> None:
+    """Une las narraciones (cada una rellena hasta la duración de su escena) y normaliza el volumen."""
+    args, af = [], []
+    for p in plan:
+        args += ["-i", str(p["audio"])]
+    for i, p in enumerate(plan):
+        af.append(
+            f"[{i}:a]aresample=48000,aformat=channel_layouts=mono,"
+            f"apad=whole_dur={p['dur']:.4f},atrim=0:{p['dur']:.4f}[a{i}]"
+        )
+    union = "".join(f"[a{i}]" for i in range(len(plan)))
+    af.append(f"{union}concat=n={len(plan)}:v=0:a=1[c];[c]loudnorm=I=-16:TP=-1.5:LRA=11[ac]")
+    ffutil.ffmpeg([*args, *ffutil.filtro_complejo(";\n".join(af), tmp), "-map", "[ac]",
+                   "-c:a", "pcm_s16le", "-ar", "48000", str(destino)], cwd=tmp)
+
+
 def crear_video(ruta_guion: Path, salida: Path | None = None, previa: bool = False) -> Path:
     guion = cargar_guion(ruta_guion)
     cfg = cargar_config(guion.config)
@@ -39,6 +56,11 @@ def crear_video(ruta_guion: Path, salida: Path | None = None, previa: bool = Fal
     salida_dir = Path("salidas")
     salida_dir.mkdir(exist_ok=True)
 
+    animado = cfg.get("motor") == "animado"
+    if previa and animado:
+        from .animado.motor import previa as previa_animada
+        previa_animada(guion, cfg, salida_dir)
+        return salida_dir
     if previa:  # solo las imágenes de las escenas: rápido para revisar el diseño
         for i, e in enumerate(guion.escenas):
             p = salida_dir / f"{guion.slug}-previa-{i + 1:02d}.png"
@@ -50,6 +72,14 @@ def crear_video(ruta_guion: Path, salida: Path | None = None, previa: bool = Fal
     total = sum(p["dur"] for p in plan)
     salida = Path(salida) if salida else salida_dir / f"{guion.slug}.mp4"
     salida = salida.resolve()
+
+    if animado:
+        with tempfile.TemporaryDirectory(prefix="videoia-") as tmp:
+            wav = Path(tmp) / "audio.wav"
+            _audio_wav(plan, wav, Path(tmp))
+            from .animado.motor import renderizar
+            renderizar(guion, cfg, plan, palabras, wav, salida)
+        return salida
 
     with tempfile.TemporaryDirectory(prefix="videoia-") as tmp:
         tmp = Path(tmp)
@@ -88,6 +118,9 @@ def crear_video(ruta_guion: Path, salida: Path | None = None, previa: bool = Fal
         render_escena(plan[0]["escena"].tarjeta, 0, guion.titulo, cfg, guion.ruta.parent).save(
             salida.with_name(f"{salida.stem}-portada.png")
         )
+    if guion.fuente:  # texto listo para pegar en la descripción de la publicación
+        salida.with_name(f"{salida.stem}-descripcion.txt").write_text(
+            descripcion_publicacion(guion.fuente), encoding="utf-8")
     return salida
 
 
