@@ -16,6 +16,9 @@ def _doctor() -> int:
     for b in ("ffmpeg", "ffprobe"):
         ruta = shutil.which(b)
         print(f"{'OK ' if ruta else 'FALTA'} {b}: {ruta or 'instálalo (docs/instalacion.md)'}")
+        if ruta and b == "ffmpeg":
+            import subprocess
+            print("    " + subprocess.run([b, "-version"], capture_output=True, text=True).stdout.splitlines()[0])
         ok &= bool(ruta)
     for mod in ("yaml", "PIL", "numpy"):
         try:
@@ -24,7 +27,7 @@ def _doctor() -> int:
         except ImportError:
             print(f"FALTA {mod}: pip install -r requirements.txt")
             ok = False
-    for mod, para in (("pyttsx3", "voz sintética en Windows"), ("faster_whisper", "--transcribir")):
+    for mod, para in (("edge_tts", "voz por defecto"), ("piper_tts", "voz offline"), ("pyttsx3", "voz de Windows"), ("faster_whisper", "--transcribir")):
         try:
             __import__(mod)
             print(f"OK  {mod} (opcional, {para})")
@@ -54,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     from .noticias import registrar_cli
     registrar_cli(sub)
 
+    sub.add_parser("instalar-voz", help="descarga la voz gratuita de Piper (~63 MB, una vez)")
     sub.add_parser("voces", help="lista las voces del sistema (pyttsx3)")
     sub.add_parser("doctor", help="revisa que todo esté instalado")
 
@@ -67,6 +71,10 @@ def main(argv: list[str] | None = None) -> int:
         except NoticiasError as exc:
             print(f"Error: {exc}", file=sys.stderr)
             return 1
+    if a.cmd == "instalar-voz":
+        from .tts import instalar_voz_piper
+        print(f"Lista: {instalar_voz_piper()}")
+        return 0
     if a.cmd == "voces":
         from .tts import listar_voces
         print("\n".join(listar_voces()))

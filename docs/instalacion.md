@@ -16,15 +16,23 @@ pip install -e .                    # así `python -m videoia` funciona desde cu
 python -m videoia doctor
 ```
 
-Opcionales (`pip install -r requirements-opcional.txt`):
+Para tener voz: `pip install -r requirements-opcional.txt` (instala todo lo siguiente; no hace falta nada más para la voz por defecto):
 
-- `pyttsx3`: voz sintética offline con las voces de Windows (ver [voces.md](voces.md)).
+- `edge-tts`: **voz por defecto** (Jorge), natural y gratis; necesita internet y envía el texto a Microsoft (ver [voces.md](voces.md)).
+- `piper-tts`: voz offline de respaldo; después `python -m videoia instalar-voz`.
+- `pyttsx3`: voz de Windows, más robótica.
 - `faster-whisper`: transcripción automática para subtítulos de tus grabaciones.
   Descarga un modelo (~500 MB) la primera vez.
 
-## Linux / macOS
+**Versiones de ffmpeg:** funciona con ffmpeg 6.1 y con 9.0 (probados). Las opciones que ffmpeg retiró
+(`-filter_complex_script`, quitada en la 8) se evitan: los filtros van en la línea de comandos y, si son
+muy largos, el código elige solo la opción que tu versión entiende. `python -m videoia doctor` muestra tu versión.
 
-`sudo apt install ffmpeg` (o `brew install ffmpeg`) y los mismos pasos de pip.
+## macOS (Apple Silicon) y Linux
+
+`brew install ffmpeg` (o `sudo apt install ffmpeg`) y los mismos pasos de pip. El código no depende de
+Windows: ni rutas, ni voces del sistema, ni GPU. Si Miguel pasa a un Mac, el repo funciona igual.
+En Mac usa `python3 -m venv .venv && source .venv/bin/activate`.
 
 ## Fuente de los subtítulos
 

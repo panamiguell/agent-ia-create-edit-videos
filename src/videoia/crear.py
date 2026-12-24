@@ -70,7 +70,7 @@ def crear_video(ruta_guion: Path, salida: Path | None = None, previa: bool = Fal
                 f"apad=whole_dur={p['dur']:.4f},atrim=0:{p['dur']:.4f}[a{i}]"
             )
         pares = "".join(f"[v{i}][a{i}]" for i in range(n))
-        fc = vf + af + [f"{pares}concat=n={n}:v=1:a=1[vc][ac]"]
+        fc = vf + af + [f"{pares}concat=n={n}:v=1:a=1[vc][ac0]", "[ac0]loudnorm=I=-16:TP=-1.5:LRA=11[ac]"]
         if cfg["estilo"]["barra_progreso"]:
             col = cfg["estilo"]["acento"].lstrip("#")
             fc += [
@@ -80,9 +80,8 @@ def crear_video(ruta_guion: Path, salida: Path | None = None, previa: bool = Fal
             ]
         else:
             fc += ["[vc]ass=sub.ass[vout]"]
-        (tmp / "filtro.txt").write_text(";\n".join(fc), encoding="utf-8")
         ffutil.ffmpeg(
-            [*args, "-filter_complex_script", "filtro.txt", "-map", "[vout]", "-map", "[ac]",
+            [*args, *ffutil.filtro_complejo(";\n".join(fc), tmp), "-map", "[vout]", "-map", "[ac]",
              "-r", str(fps), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
              "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(salida)],
             cwd=tmp,

@@ -64,32 +64,39 @@ def remapear_palabras(palabras: list[Palabra], segmentos: list[Segmento]) -> lis
     return out
 
 
-def construir_filtro(segmentos: list[Segmento], zooms: list[float], src_w: int, src_h: int,
-                     W: int, H: int, fps: int, loudnorm: bool, con_ass: bool, tiene_audio: bool) -> str:
-    """Un único filter_complex: recorta, reencuadra, hace zoom y concatena."""
-    n = len(segmentos)
-    # recorte base 9:16 centrado (si ya es vertical no cambia nada)
+def alinear_a_cuadros(segmentos: list[Segmento], fps: int) -> list[Segmento]:
+    """Ajusta cada trozo a cuadros enteros del video de salida.
+
+    Así el video (cuadros) y el audio (segundos) miden exactamente lo mismo en cada corte
+    y no se desfasan aunque haya cientos de cortes.
+    """
+    out: list[Segmento] = []
+    previo = 0.0
+    for a, b in segmentos:
+        a = max(previo, round(a * fps) / fps)
+        n = max(1, round((b - a) * fps))
+        out.append((a, a + n / fps))
+        previo = a + n / fps
+    return out
+
+
+def filtro_video(zoom: float, src_w: int, src_h: int, W: int, H: int, fps: int,
+                 offset: float, con_ass: bool) -> str:
+    """Filtro de UN trozo: reencuadre 9:16, zoom y (opcional) subtítulos en su posición del final."""
     cw, ch = (src_h * W // H, src_h) if src_w * H > src_h * W else (src_w, src_w * H // W)
     cw, ch = cw - cw % 2, ch - ch % 2
-    partes = []
-    for i, (a, b) in enumerate(segmentos):
-        z = zooms[i % len(zooms)]
-        zw, zh = int(cw / z) // 2 * 2, int(ch / z) // 2 * 2
-        partes.append(
-            f"[0:v]trim=start={a:.3f}:end={b:.3f},setpts=PTS-STARTPTS,"
-            f"crop={cw}:{ch},crop={zw}:{zh},scale={W}:{H}:flags=lanczos,setsar=1,fps={fps}[v{i}]"
-        )
-        if tiene_audio:
-            partes.append(f"[0:a]atrim=start={a:.3f}:end={b:.3f},asetpts=PTS-STARTPTS[a{i}]")
-    if tiene_audio:
-        ent = "".join(f"[v{i}][a{i}]" for i in range(n))
-        partes.append(f"{ent}concat=n={n}:v=1:a=1[vc][ac0]")
-        cadena = "highpass=f=80," + ("loudnorm=I=-16:TP=-1.5:LRA=11" if loudnorm else "anull")
-        partes.append(f"[ac0]{cadena}[aout]")
-    else:
-        ent = "".join(f"[v{i}]" for i in range(n))
-        partes.append(f"{ent}concat=n={n}:v=1:a=0[vc]")
-    partes.append("[vc]ass=sub.ass[vout]" if con_ass else "[vc]null[vout]")
+    zw, zh = int(cw / zoom) // 2 * 2, int(ch / zoom) // 2 * 2
+    f = f"crop={cw}:{ch},crop={zw}:{zh},scale={W}:{H}:flags=lanczos,setsar=1,fps={fps}"
+    if con_ass:  # los tiempos del .ass son los del video final: se desplaza y se vuelve a cero
+        f += f",setpts=PTS+{offset:.6f}/TB,ass=sub.ass,setpts=PTS-STARTPTS"
+    return f
+
+
+def filtro_audio(segmentos: list[Segmento], loudnorm: bool) -> str:
+    n = len(segmentos)
+    partes = [f"[0:a]atrim=start={a:.5f}:end={b:.5f},asetpts=PTS-STARTPTS[a{i}]" for i, (a, b) in enumerate(segmentos)]
+    partes.append("".join(f"[a{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1[ac]")
+    partes.append("[ac]highpass=f=80," + ("loudnorm=I=-16:TP=-1.5:LRA=11" if loudnorm else "anull") + "[aout]")
     return ";\n".join(partes)
 
 
@@ -129,8 +136,8 @@ def editar_video(entrada: Path, salida: Path | None = None, srt: Path | None = N
         palabras = leer_srt(Path(srt))
     elif transcribir:
         palabras = _transcribir(entrada)
+    segs = alinear_a_cuadros(segs, v["fps"])
     palabras = remapear_palabras(palabras, segs)
-
     Path("salidas").mkdir(exist_ok=True)
     salida = (Path(salida) if salida else Path("salidas") / f"{entrada.stem}-editado.mp4").resolve()
     with tempfile.TemporaryDirectory(prefix="videoia-") as tmp:
@@ -138,17 +145,30 @@ def editar_video(entrada: Path, salida: Path | None = None, srt: Path | None = N
         (tmp / "sub.ass").write_text(
             generar_ass(palabras, v["ancho"], v["alto"], cfg) if palabras else "", encoding="utf-8"
         )
-        filtro = construir_filtro(segs, ed["zooms"], src_w, src_h, v["ancho"], v["alto"],
-                                  v["fps"], ed["loudnorm"], bool(palabras), audio)
-        (tmp / "filtro.txt").write_text(filtro, encoding="utf-8")
-        mapas = ["-map", "[vout]"] + (["-map", "[aout]"] if audio else [])
-        ffutil.ffmpeg(
-            ["-i", str(entrada), "-filter_complex_script", "filtro.txt", *mapas,
-             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-             *(["-c:a", "aac", "-b:a", "160k"] if audio else []),
-             "-movflags", "+faststart", str(salida)],
-            cwd=tmp,
-        )
-    ahorro = dur - sum(b - a for a, b in segs)
-    print(f"{len(segs)} cortes; se quitaron {ahorro:.1f}s de pausas ({dur:.1f}s -> {dur - ahorro:.1f}s)")
+        # Cada trozo se codifica por separado: la memoria no crece con el número de cortes
+        # (un solo filtro con 50 trim de un video 1080p de 2 min agota 12 GB de RAM).
+        lista, offset = [], 0.0
+        for i, (a, b) in enumerate(segs):
+            clip = tmp / f"v{i:04d}.mp4"
+            vf = filtro_video(ed["zooms"][i % len(ed["zooms"])], src_w, src_h, v["ancho"], v["alto"],
+                              v["fps"], offset, bool(palabras))
+            ffutil.ffmpeg(
+                ["-ss", f"{a:.5f}", "-i", str(entrada), "-frames:v", str(round((b - a) * v["fps"])),
+                 "-an", "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+                 "-pix_fmt", "yuv420p", "-r", str(v["fps"]), str(clip)],
+                cwd=tmp,
+            )
+            lista.append(f"file '{clip.name}'")
+            offset += b - a
+        (tmp / "lista.txt").write_text("\n".join(lista), encoding="utf-8")
+        ffutil.ffmpeg(["-f", "concat", "-safe", "0", "-i", "lista.txt", "-c", "copy", "video.mp4"], cwd=tmp)
+        if audio:
+            ffutil.ffmpeg(["-i", str(entrada), "-vn", *ffutil.filtro_complejo(filtro_audio(segs, ed["loudnorm"]), tmp, "filtro_a.txt"), "-map", "[aout]",
+                           "-c:a", "aac", "-b:a", "160k", "audio.m4a"], cwd=tmp)
+            ffutil.ffmpeg(["-i", "video.mp4", "-i", "audio.m4a", "-map", "0:v", "-map", "1:a", "-c", "copy",
+                           "-movflags", "+faststart", str(salida)], cwd=tmp)
+        else:
+            ffutil.ffmpeg(["-i", "video.mp4", "-c", "copy", "-movflags", "+faststart", str(salida)], cwd=tmp)
+    total = sum(b - a for a, b in segs)
+    print(f"{len(segs)} cortes; se quitaron {dur - total:.1f}s de pausas ({dur:.1f}s -> {total:.1f}s)")
     return salida

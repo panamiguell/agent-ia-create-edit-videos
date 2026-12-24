@@ -8,11 +8,16 @@ Primero un MVP que saque videos, luego mejoras por iteraciones pequeñas.
 - [x] `editar`: corte de silencios, reencuadre 9:16, zoom alterno, audio normalizado, subtítulos remapeados.
 - [x] `noticias`: extractor de noticias de IA y datos (RSS/Atom, sin tokens) → borrador de guion con fuente y fecha.
 - [x] Caché de voz, `--previa`, `doctor`, pruebas automáticas, configuración en YAML.
-- Limitación conocida: sin voz real todavía (solo `silencio`; `pyttsx3` sin probar en Windows).
+- [x] Voz sintética gratuita: Edge (Jorge) por defecto y Piper offline de respaldo (SHA-256 fijado).
+- [x] `editar` probado con una grabación real de Miguel (1080×1920, 59 fps, 2:22): memoria constante.
+- Limitación conocida: los tiempos de las palabras en los subtítulos de `crear` se estiman, no se miden.
 
 ## Siguiente (v0.2) — que suene y se vea bien
 
-- [ ] Voz buena: decidir entre voz propia, clonada o sintética (Piper u otra) y dejarla como proveedor.
+- [ ] Subtítulos con tiempos reales de palabra (Edge `WordBoundary` / Piper `include_alignments`) en lugar de estimados.
+- [ ] Kokoro como proveedor offline más natural (muestras ya probadas).
+- [ ] Acelerar `editar` (hoy ~2× la duración del video en CPU).
+- [ ] Extractor de noticias de IA y datos desde fuentes confiables (hilo aparte, parte de la rama del PR #1).
 - [ ] Transcripción probada en la PC de Miguel (`--transcribir`) y tiempos por palabra reales.
 - [ ] Música de fondo con bajada automática bajo la voz (ducking).
 - [ ] Movimiento en las escenas (entrada de texto, zoom lento) sin encarecer el render.
@@ -28,13 +33,12 @@ Primero un MVP que saque videos, luego mejoras por iteraciones pequeñas.
 - [ ] Lote: varios guiones de una vez; calendario de publicación; plantilla de descripción y hashtags.
 - [ ] Medir qué funciona (retención por video) y retroalimentar los guiones.
 
-## Preguntas abiertas para Miguel
+## Decisiones de Miguel (2026-12-23)
 
-Se asumió lo de entre paréntesis hasta que responda; todo cambia con una línea de configuración.
-
-1. Equipo/GPU y RAM (se asume: sin GPU).
-2. Presupuesto mensual en voces o video con IA (se asume: 0).
-3. Voz: ¿tuya, clonada o sintética? (se asume: sintética).
-4. Estilo del avatar: ¿caricatura o personaje de videojuego? (se asume: caricatura).
-5. Primer tema y nivel (se asume: primer empleo en datos, principiantes).
-6. Un video tuyo de 1–2 min hablando a cámara, en vertical, para afinar los cortes.
+1. **Equipo:** 12 GB de RAM, sin GPU. Pronto un Mac (M, 24 o 32 GB): todo debe funcionar igual en Windows y Mac.
+2. **Presupuesto:** lo mínimo posible mientras el proyecto no genere ingresos → solo herramientas gratis y locales.
+3. **Voz:** sintética (él, pero virtual). Piper le sonó robótica; eligió Edge `es-MX-JorgeNeural` (envía el texto a Microsoft). Piper queda de respaldo offline.
+4. **Avatar:** lo más fácil de renderizar, estilo cuadrícula/cuadritos (voxel o pixel art). Va en `avatar/`.
+5. **Primer video:** principiantes, consejos para empezar en datos; iterar sobre ese video.
+   Idea futura: un Python que extraiga noticias de IA y datos de fuentes confiables para tener siempre temas.
+6. Video de prueba recibido (vertical, 2:22): usado para afinar `editar`. Es personal y no está en el repo.
