@@ -1,0 +1,27 @@
+titulo: "3 cosas para tu primer empleo en datos"
+config:
+  marca: "@tu_canal"
+
+escenas:
+  - texto: "¿Quieres tu primer empleo en datos y no sabes por dónde empezar? Estas tres cosas te lo ponen fácil."
+    tarjeta: {tipo: titulo, texto: "TU PRIMER EMPLEO EN DATOS"}
+
+  - texto: "Primero: aprende SQL. Casi todo trabajo de datos empieza consultando una base de datos."
+    tarjeta:
+      tipo: codigo
+      texto: |
+        SELECT cliente, SUM(valor)
+        FROM ventas
+        GROUP BY cliente;
+
+  - texto: "Segundo: domina Excel y un lenguaje como Python para limpiar y analizar datos."
+    tarjeta: {tipo: lista, texto: "Herramientas", items: ["SQL", "Excel", "Python"]}
+
+  - texto: "Tercero: arma un proyecto con datos reales y publícalo. Vale más que mil certificados."
+    tarjeta: {tipo: stat, valor: "1", texto: "proyecto real publicado"}
+
+  - texto: "Hazlo en este orden y tendrás algo concreto para mostrar en tu próxima entrevista."
+    tarjeta: {tipo: lista, texto: "El orden", items: ["Aprende SQL", "Suma Python", "Publica tu proyecto"]}
+
+  - texto: "Sígueme y te enseño a hacerlo paso a paso."
+    tarjeta: {tipo: titulo, texto: "SÍGUEME PARA MÁS"}

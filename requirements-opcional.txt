@@ -1,0 +1,5 @@
+# Solo si las necesitas. Cada una activa una función extra.
+edge-tts==7.4.2        # voz neuronal natural, gratis; REQUIERE internet y envía el texto a Microsoft - POR DEFECTO
+piper-tts==1.9.2       # voz offline (más robótica); después: python -m videoia instalar-voz
+pyttsx3==2.99          # voz de Windows (SAPI5), más robótica
+faster-whisper==1.2.1  # transcripción automática para subtítulos (descarga un modelo al primer uso)

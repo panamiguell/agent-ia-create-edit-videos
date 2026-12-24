@@ -1,0 +1,20 @@
+[project]
+name = "videoia"
+version = "0.1.0"
+description = "Videos verticales para TikTok desde un guion YAML o desde una grabación, todo en Python + ffmpeg."
+requires-python = ">=3.10"
+dependencies = ["PyYAML==6.0.3", "Pillow==13.0.0", "numpy==2.5.3"]
+
+[project.scripts]
+videoia = "videoia.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
