@@ -333,7 +333,7 @@ def _sin_marcas(texto: str) -> str:
 def borrador_guion(n: dict, motor: str = "animado") -> str:
     """Esqueleto de guion YAML para principiantes. Lo marcado [REVISAR] debe reescribirse antes de crear el video.
 
-    Con `motor="animado"` usa las escenas de docs/escenas.md (títulos con cubos, mito/realidad, lista);
+    Con `motor="animado"` usa las escenas de docs/escenas.md (flujo, cita, mito/realidad, lista; la decoración de los títulos sale sola);
     con `"estatico"`, las tarjetas sencillas.
     """
     q = lambda s: json.dumps(s, ensure_ascii=False)  # JSON es YAML válido y escapa bien las comillas
@@ -357,9 +357,13 @@ def borrador_guion(n: dict, motor: str = "animado") -> str:
         nombre = _sin_marcas(n["fuente"]).upper()
         escenas = [
             (f"{marcador}Gancho: por qué esto le importa a quien empieza en IA o datos.",
-             f"{{tipo: titulo, texto: {q(f'*NOTICIA* DE {tema}')}, cubos: escalera}}"),
+             f"{{tipo: titulo, texto: {q(f'*NOTICIA* DE {tema}')}}}"),
             (f"{marcador}Qué pasó, en dos frases simples. Base: {base}",
-             f"{{tipo: titulo, texto: {q('QUÉ *PASÓ*')}, cubos: torre}}"),
+             f"{{tipo: flujo, texto: {q('QUÉ *PASÓ*')}, pasos: "
+             f"[{q(marcador + 'El hecho')}, {q(marcador + 'Por qué importa')}, {q(marcador + 'Qué cambia')}]}}"),
+            (f"{marcador}Lo que dice la fuente, con sus palabras y atribuido.",
+             f"{{tipo: cita, texto: {q('LO QUE *DICE* LA FUENTE')}, cita: {q(marcador + 'Frase textual de la nota')}, "
+             f"autor: {q(_sin_marcas(n['fuente']))}}}"),
             (f"{marcador}Qué es exageración y qué es real en esta noticia.",
              f"{{tipo: mito, texto: {q('*¿HYPE O REALIDAD?*')}, mito: {q(marcador + 'Lo que se exagera')}, "
              f"realidad: {q(marcador + 'Lo que sí es verdad')}}}"),
@@ -367,7 +371,7 @@ def borrador_guion(n: dict, motor: str = "animado") -> str:
              f"{{tipo: lista, texto: {q('QUÉ *HAGO* YO')}, items: "
              f"[{q(marcador + 'Paso 1')}, {q(marcador + 'Paso 2')}, {q(marcador + 'Paso 3')}]}}"),
             (cierre,
-             f"{{tipo: titulo, texto: {q('FUENTE: *' + nombre + '*')}, cubos: piramide, "
+             f"{{tipo: titulo, texto: {q('FUENTE: *' + nombre + '*')}, deco: documento, "
              f"etiqueta: {q(fecha + ' · ' + dominio)}}}"),
         ]
         cab = "config:\n  motor: animado\n"

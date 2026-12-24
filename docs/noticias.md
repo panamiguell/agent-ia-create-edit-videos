@@ -14,7 +14,7 @@ python -m videoia noticias guion 3e03fffa  # crea guiones/borradores/3e03fffa.ym
 
 1. En `listar` elige una noticia por su id (8 caracteres; basta el principio).
 2. `guion` crea un borrador con el motor animado ([escenas.md](escenas.md)) y la estructura para principiantes:
-   gancho → qué pasó → ¿hype o realidad? → qué hago yo → fuente. `--motor estatico` da tarjetas fijas.
+   gancho → qué pasó (flujo) → lo que dice la fuente (cita) → ¿hype o realidad? → qué hago yo → fuente. `--motor estatico` da tarjetas fijas.
    Lo que debes escribir está marcado `[REVISAR]`; **`crear` se niega a renderizar mientras quede la marca**,
    así no se publica un borrador por error. La escena final (fuente y fecha) ya viene lista.
 3. Para el texto gastando pocos tokens: `python -m videoia noticias ficha <id>` imprime una ficha de ~60 palabras

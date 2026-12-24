@@ -47,7 +47,9 @@ edicion:                    # para `videoia editar`
 
 animado:                    # solo con motor: animado
   transicion: 0.30          # segundos del deslizamiento entre escenas
-  camara: [34, 20]          # px/s que se desliza la rejilla del fondo
+  camara: [34, 20]          # px/s que se desliza el fondo (la dirección cambia según el título del video)
+  patron: auto              # auto (según el título) | rejilla | puntos | diagonal | lineas
+  transicion_tipo: auto     # auto (varía por escena) | izq | der | arriba | abajo
   paleta:
     fondo: "#F5F2FB"
     rejilla: "#DDD6EE"
