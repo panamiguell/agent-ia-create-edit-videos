@@ -49,7 +49,7 @@ class Fuente:
     categoria: str = "ia"
     idioma: str = "en"
     peso: float = 1.0
-    filtrar: bool = False
+    filtrar: bool = True  # False solo para fuentes 100 % de IA/datos
     activa: bool = True
 
 
@@ -201,9 +201,25 @@ def _normal(texto: str) -> str:
     return " " + re.sub(r"[^\w]+", " ", texto.lower()).strip() + " "
 
 
+def _hallados(texto: str, lista: list[str]) -> int:
+    base = _normal(texto)
+    return sum(1 for p in lista if _normal(p) in base)
+
+
 def aciertos(noticia: dict, palabras: dict) -> int:
-    base = _normal(noticia["titulo"] + " " + noticia["resumen"])
-    return sum(1 for lista in palabras.values() for p in lista if _normal(p) in base)
+    """Puntos de tema: cada palabra fuerte vale 2 y cada débil 1 (título + resumen)."""
+    texto = noticia["titulo"] + " " + noticia["resumen"]
+    return 2 * _hallados(texto, palabras.get("fuertes", [])) + _hallados(texto, palabras.get("debiles", []))
+
+
+def es_relevante(noticia: dict, palabras: dict) -> bool:
+    """Es de IA/datos si trae una palabra fuerte, o al menos dos palabras débiles distintas.
+
+    Una sola palabra genérica ("data", "agent") no basta: así no entran reportajes que solo
+    mencionan "datos" de pasada.
+    """
+    texto = noticia["titulo"] + " " + noticia["resumen"]
+    return _hallados(texto, palabras.get("fuertes", [])) >= 1 or _hallados(texto, palabras.get("debiles", [])) >= 2
 
 
 def cargar_banco(ruta: Path | None = None) -> dict:
@@ -251,12 +267,19 @@ def actualizar(fuentes: list[Fuente], banco: dict, ajustes: dict, palabras: dict
             if datetime.strptime(n["fecha"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) < limite:
                 continue
             n["aciertos"] = aciertos(n, palabras)
-            if fu.filtrar and n["aciertos"] == 0:
+            if fu.filtrar and not es_relevante(n, palabras):
                 resumen["filtradas"] += 1
                 continue
             banco["noticias"][n["id"]] = n
             titulos.add(_normal(n["titulo"]))
             resumen["nuevas"] += 1
+    # el filtro cambia con el tiempo: lo ya guardado que ya no pasa se descarta (no se borra)
+    por_id = {f.id: f for f in fuentes}
+    for n in banco["noticias"].values():
+        f = por_id.get(n["fuente_id"])
+        if f and f.filtrar and n["estado"] == "nueva" and not es_relevante(n, palabras):
+            n["estado"] = "descartada"
+            resumen["filtradas"] += 1
     # poda: lo viejo y no usado no hace falta guardarlo
     for i in [i for i, n in banco["noticias"].items()
               if n["estado"] == "nueva" and _dt(n) < limite - timedelta(days=30)]:

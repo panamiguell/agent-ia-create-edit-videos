@@ -47,21 +47,29 @@ detiene a los demás; el error se muestra y queda en el banco.
 - **Cobertura**: si una primaria y un medio independiente cubren la misma historia (títulos parecidos), sube.
   Es la señal barata de que no es un rumor de una sola fuente. En `listar` aparece como `+N fuentes`.
 - **Repetidos**: se detectan por enlace (sin `utm_*` ni rastreadores) y por título.
-- Blogs generales (`filtrar: true`, p. ej. NVIDIA, Ars Technica) solo guardan lo que menciona una palabra de `palabras_clave`.
+- **Filtro de tema** (todas las fuentes, salvo las marcadas `filtrar: false` por ser 100 % de IA/datos): pasa la noticia que trae
+  una palabra *fuerte* (`ai`, `openai`, `sql`, `dataset`…) o **dos** palabras *débiles* distintas (`data`, `model`, `chip`…) en el
+  título o el resumen. Una sola palabra genérica no basta, así no entran reportajes que solo mencionan "datos" de pasada. Las listas
+  están en `config/fuentes.yml`; si se cuela algo, quítale o agrégale palabras ahí. Al volver a correr `actualizar`, lo ya guardado
+  que no pasa el filtro se descarta solo.
 
 ## Dónde se guarda
 
 `noticias/banco.json` (en `.gitignore`: es tuyo y se rehace con `actualizar`). Usa `ETag`/`Last-Modified`, así que
 volver a actualizar casi no descarga nada.
 
+## Fuentes que fallan
+
+`actualizar` avisa cuál falló y sigue con las demás. Una fuente que da HTTP 410 ya no existe: desactívala con `activa: false`
+(así está `microsoft-ai`, cuyo feed viejo dejó de existir) o reemplaza su URL.
+
 ## Límites conocidos
 
 - Los feeds vienen en inglés: el borrador lo avisa y hay que explicarlo en español sencillo. Agregar fuentes en
   español es añadir una línea a `fuentes.yml`.
 - Anthropic no ofrece feed RSS oficial, por eso no está; si lo publica, se agrega en una línea.
-- Las URLs de los feeds se escribieron de memoria y **no se pudieron probar desde el entorno de desarrollo**
-  (sin salida a esos sitios). En tu PC corre primero `noticias fuentes --probar` y desactiva (`activa: false`) o
-  corrige las que fallen.
+- Las URLs se probaron en la PC de Miguel el 2026-12-24 (11 de 12 responden). Vuelve a correr `noticias fuentes --probar`
+  si alguna deja de traer noticias.
 - El resumen es el que publica la fuente (recortado a 500 caracteres); no hay lectura del artículo completo.
   Antes de afirmar algo en un video, abre el enlace.
 - Pendiente (ver ROADMAP): ejecutarlo a diario de forma automática y generar varios borradores de una vez.
