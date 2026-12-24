@@ -58,3 +58,9 @@ animado:                    # solo con motor: animado
     lila: "#C4B5FD"
     cian: "#67E8F9"
     bandas: ["#C6F135", "#C4B5FD", "#67E8F9", "#FDBA74"]   # color de la banda superior; rota por escena
+
+avatar:                     # solo motor animado; necesita la carpeta avatar/ (ver docs/escenas.md)
+  activo: false             # en un guion: config: {avatar: {activo: true}}
+  perfil: miguel            # avatar/profiles/<perfil>.yaml
+  pos: abajo-centro         # abajo-centro | abajo-izquierda | abajo-derecha
+  ancho: 0.34               # fracción del ancho del video

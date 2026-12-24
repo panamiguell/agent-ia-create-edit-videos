@@ -79,6 +79,7 @@ def crear_video(ruta_guion: Path, salida: Path | None = None, previa: bool = Fal
             _audio_wav(plan, wav, Path(tmp))
             from .animado.motor import renderizar
             renderizar(guion, cfg, plan, palabras, wav, salida)
+        _escribir_descripcion(guion, salida)
         return salida
 
     with tempfile.TemporaryDirectory(prefix="videoia-") as tmp:
@@ -118,10 +119,15 @@ def crear_video(ruta_guion: Path, salida: Path | None = None, previa: bool = Fal
         render_escena(plan[0]["escena"].tarjeta, 0, guion.titulo, cfg, guion.ruta.parent).save(
             salida.with_name(f"{salida.stem}-portada.png")
         )
-    if guion.fuente:  # texto listo para pegar en la descripción de la publicación
+    _escribir_descripcion(guion, salida)
+    return salida
+
+
+def _escribir_descripcion(guion, salida: Path) -> None:
+    """Texto con la fuente, listo para pegar en la descripción de la publicación (si el guion viene de una noticia)."""
+    if guion.fuente:
         salida.with_name(f"{salida.stem}-descripcion.txt").write_text(
             descripcion_publicacion(guion.fuente), encoding="utf-8")
-    return salida
 
 
 def main_crear(ruta: str, salida: str | None, previa: bool) -> None:

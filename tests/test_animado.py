@@ -85,3 +85,18 @@ def test_config_por_defecto_es_valida():
     assert cfg["motor"] in ("estatico", "animado")
     assert len(cfg["animado"]["paleta"]["bandas"]) >= 2
     assert (RAIZ / "guiones" / "muestra-animada.yml").exists()
+
+
+def test_guion_avatar_por_escena(tmp_path):
+    from videoia.guion import cargar_guion
+    g = tmp_path / "a.yml"
+    g.write_text('titulo: x\nescenas:\n  - {texto: "uno"}\n  - {texto: "dos", avatar: false}\n', encoding="utf-8")
+    es = cargar_guion(g).escenas
+    assert es[0].avatar is None and es[1].avatar is False
+
+
+def test_avatar_posicion_invalida():
+    from videoia.animado.avatar_capa import AvatarError, CapaAvatar
+    cfg = {"perfil": "miguel", "pos": "arriba", "ancho": 0.3}
+    with pytest.raises(AvatarError):
+        CapaAvatar(cfg, 30, None, 1.0, [True], [0.0], 1080, 1920)

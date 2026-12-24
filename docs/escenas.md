@@ -58,6 +58,23 @@ desenfoque de movimiento, subtítulos en cajitas (la palabra que se dice en el c
 marca `@tu_canal` y barra de progreso. Todo se ajusta en `config/default.yml` → `animado:` (colores, velocidad
 de cámara, duración de la transición); las fuentes están en `assets/fuentes/`.
 
+## Avatar
+
+El avatar de bloques (carpeta `avatar/`) puede salir como capa dentro del video: abajo, debajo de los
+subtítulos, con la boca siguiendo la voz del propio video, parpadeo y giros suaves.
+
+```yaml
+config:
+  avatar: {activo: true}      # opcional: perfil, pos (abajo-centro|abajo-izquierda|abajo-derecha), ancho
+escenas:
+  - texto: "Esta escena necesita todo el espacio."
+    avatar: false             # el avatar baja y vuelve en la escena siguiente
+```
+
+Los valores por defecto están en `config/default.yml` → `avatar:`. La primera vez se preparan los sprites
+(unos minutos, una sola vez; quedan en `avatar/cache`, que no va a git). Ejemplo: `guiones/muestra-avatar.yml`.
+`--previa` no dibuja el avatar (no hay audio todavía). Un perfil nuevo = un `.yaml` (ver avatar/docs).
+
 ## Agregar una escena nueva (una vez, no por video)
 
 1. En `src/videoia/animado/escenas.py`, crea una clase que herede de `Escena`: `preparar()` dibuja lo
@@ -83,4 +100,4 @@ en 3D) se programan **una vez** como escena y se reutilizan.
 - Los tiempos de cada palabra en los subtítulos siguen siendo estimados (ver ROADMAP: tiempos reales de Edge).
 - Solo vertical 1080×1920.
 - Objetos 3D: por ahora solo cubos isométricos (mismo estilo "bloque" del avatar).
-- El avatar se pone después sobre el video terminado: `python -m avatar overlay salidas/<video>.mp4` (rama del avatar).
+- El avatar va fijo abajo (no se mueve por la pantalla ni señala objetos).
