@@ -1,0 +1,16 @@
+# Plantilla: copia este archivo a profiles/<nombre>.yaml y cambia solo lo que difiera.
+# Referencia de campos: avatar/docs/perfil-referencia.md
+name: nombre
+seed: 1
+head: {width: 1.0, height: 1.0, depth: 1.0, jaw_width: 1.0, chin: 0.0, cheeks: 1.0}
+skin: {tone: "#B98563", blush: 0.15}
+eyes: {size: 1.45, spacing: 1.0, tilt: 0.0, openness: 0.9, iris_color: "#3A2418"}
+brows: {color: "#1C1715", thickness: 1.0, tilt: 0.0}
+nose: {size: 1.25, width: 1.0}
+mouth: {width: 1.0, lip_color: "#B2605A", default_smile: 0.4}
+ears: {earring: none}
+hair: {style: short_messy, color: "#1B1716", height: 1.0, tufts: 18}
+facial_hair: {stubble: 0.0}
+glasses: {enabled: false}
+render: {style: voxel, voxel_size: 0.022, outline_color: "#211212", outline_width: 2}
+body: {shirt_color: "#3F62D6", shirt_style: hoodie, print: none, print_color: "#FACC15"}

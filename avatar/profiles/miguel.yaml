@@ -1,0 +1,15 @@
+# Perfil de Miguel (caricatura). Solo números y colores: sin fotos ni datos personales.
+name: miguel
+seed: 7
+head: {width: 1.02, height: 0.97, depth: 1.0, jaw_width: 1.0, chin: 0.1, cheeks: 1.1}
+skin: {tone: "#B98563", blush: 0.15}
+eyes: {size: 1.45, spacing: 1.0, tilt: 3.0, openness: 0.9, iris_color: "#3A2418"}
+brows: {thickness: 1.35, length: 1.0, tilt: -3.0}
+nose: {size: 1.25, width: 1.1}
+mouth: {width: 1.05, default_smile: 0.45}
+ears: {earring: left}
+hair: {style: short_messy, color: "#1B1716", height: 1.1, tufts: 18}
+facial_hair: {stubble: 0.45}
+glasses: {enabled: false}
+render: {style: voxel, voxel_size: 0.022, outline_color: "#F3EDFF", outline_width: 4}
+body: {shirt_color: "#6D3FC9", shirt_style: hoodie, print: robot, print_color: "#FACC15"}
