@@ -139,3 +139,27 @@ def test_fuente_http_se_rechaza(tmp_path):
     p.write_text("fuentes:\n  - {id: x, nombre: X, url: 'http://x.com/feed'}\n", encoding="utf-8")
     with pytest.raises(nt.NoticiasError, match="https"):
         nt.cargar_fuentes(p)
+
+
+@pytest.mark.parametrize("motor", ["animado", "estatico"])
+def test_borrador_se_dibuja_con_ambos_motores(tmp_path, monkeypatch, motor):
+    n = nt.parsear_feed(RSS, fuente(), AHORA)[0]
+    n["fuente"] = "Fuente *rara*"  # el énfasis del motor no debe romperse con texto externo
+    monkeypatch.chdir(tmp_path)
+    ruta = tmp_path / "b.yml"
+    borrador = nt.borrador_guion(n, motor)
+    assert ("motor: animado" in borrador) == (motor == "animado")
+    ruta.write_text(borrador, encoding="utf-8")
+    with pytest.raises(GuionError, match="REVISAR"):  # también si la marca está solo en la tarjeta
+        cargar_guion(ruta)
+    ruta.write_text(borrador.replace("[REVISAR] ", ""), encoding="utf-8")
+    from videoia.crear import crear_video
+    crear_video(ruta, previa=True)
+    assert len(list((tmp_path / "salidas").glob("*.png"))) >= 4
+
+
+def test_marca_revisar_solo_en_tarjeta_se_rechaza(tmp_path):
+    ruta = tmp_path / "g.yml"
+    ruta.write_text('titulo: x\nescenas:\n  - texto: "hola"\n    tarjeta: {tipo: titulo, texto: "[REVISAR] x"}\n', encoding="utf-8")
+    with pytest.raises(GuionError, match="REVISAR"):
+        cargar_guion(ruta)

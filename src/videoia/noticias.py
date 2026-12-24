@@ -325,26 +325,64 @@ def ficha(n: dict) -> str:
     )
 
 
-def borrador_guion(n: dict) -> str:
-    """Esqueleto de guion YAML para principiantes. Lo marcado [REVISAR] debe reescribirse antes de crear el video."""
+def _sin_marcas(texto: str) -> str:
+    """Quita `*` y `_` (énfasis del motor animado) de un texto que viene de una fuente externa."""
+    return texto.replace("*", "").replace("_", " ")
+
+
+def borrador_guion(n: dict, motor: str = "animado") -> str:
+    """Esqueleto de guion YAML para principiantes. Lo marcado [REVISAR] debe reescribirse antes de crear el video.
+
+    Con `motor="animado"` usa las escenas de docs/escenas.md (títulos con cubos, mito/realidad, lista);
+    con `"estatico"`, las tarjetas sencillas.
+    """
     q = lambda s: json.dumps(s, ensure_ascii=False)  # JSON es YAML válido y escapa bien las comillas
+    if motor not in ("animado", "estatico"):
+        raise NoticiasError("motor debe ser animado o estatico")
+    animado = motor == "animado"
     dominio = urllib.parse.urlsplit(n["url"]).netloc.removeprefix("www.")
+    fecha = n["fecha"][:10]
     aviso = "" if n["idioma"] == "es" else f"# El texto original está en '{n['idioma']}': explícalo en español sencillo.\n"
-    return (
+    tema = "IA" if n["categoria"] == "ia" else "DATOS"
+    marcador = "[REVISAR] "
+    base = n["resumen"] or n["titulo"]
+    cabecera = (
         f"# Borrador generado desde una noticia (id {n['id']}). Reescribe lo marcado [REVISAR] y borra la marca.\n"
-        f"# Fuente: {n['fuente']} · {n['fecha'][:10]} · {n['url']}\n{aviso}"
+        f"# Fuente: {n['fuente']} · {fecha} · {n['url']}\n{aviso}"
         f"titulo: {q(n['titulo'][:90])}\n"
-        f"fuente: {{nombre: {q(n['fuente'])}, url: {q(n['url'])}, fecha: {q(n['fecha'][:10])}}}\n"
-        "escenas:\n"
-        f"  - texto: {q('[REVISAR] Gancho: por qué esto le importa a quien empieza en IA o datos.')}\n"
-        f"    tarjeta: {{tipo: titulo, texto: {q('NOTICIA DE IA' if n['categoria'] == 'ia' else 'NOTICIA DE DATOS')}}}\n"
-        f"  - texto: {q('[REVISAR] Qué pasó, en dos frases simples. Base: ' + (n['resumen'] or n['titulo']))}\n"
-        f"    tarjeta: {{tipo: titulo, texto: {q('QUÉ PASÓ')}}}\n"
-        f"  - texto: {q('[REVISAR] Qué significa para ti: un ejemplo concreto y un consejo para principiantes.')}\n"
-        f"    tarjeta: {{tipo: titulo, texto: {q('QUÉ HAGO YO')}}}\n"
-        f"  - texto: {q('Fuente: ' + n['fuente'] + ', ' + n['fecha'][:10] + '. El enlace está en la descripción. Sígueme para más.')}\n"
-        f"    tarjeta: {{tipo: lista, texto: {q('FUENTE')}, items: [{q(n['fuente'])}, {q(n['fecha'][:10])}, {q(dominio)}]}}\n"
+        f"fuente: {{nombre: {q(n['fuente'])}, url: {q(n['url'])}, fecha: {q(fecha)}}}\n"
     )
+    cierre = f"Fuente: {n['fuente']}, {fecha}. El enlace está en la descripción. Sígueme para más."
+    if animado:
+        nombre = _sin_marcas(n["fuente"]).upper()
+        escenas = [
+            (f"{marcador}Gancho: por qué esto le importa a quien empieza en IA o datos.",
+             f"{{tipo: titulo, texto: {q(f'*NOTICIA* DE {tema}')}, cubos: escalera}}"),
+            (f"{marcador}Qué pasó, en dos frases simples. Base: {base}",
+             f"{{tipo: titulo, texto: {q('QUÉ *PASÓ*')}, cubos: torre}}"),
+            (f"{marcador}Qué es exageración y qué es real en esta noticia.",
+             f"{{tipo: mito, texto: {q('*¿HYPE O REALIDAD?*')}, mito: {q(marcador + 'Lo que se exagera')}, "
+             f"realidad: {q(marcador + 'Lo que sí es verdad')}}}"),
+            (f"{marcador}Qué puedes hacer tú con esto, en tres pasos para principiantes.",
+             f"{{tipo: lista, texto: {q('QUÉ *HAGO* YO')}, items: "
+             f"[{q(marcador + 'Paso 1')}, {q(marcador + 'Paso 2')}, {q(marcador + 'Paso 3')}]}}"),
+            (cierre,
+             f"{{tipo: titulo, texto: {q('FUENTE: *' + nombre + '*')}, cubos: piramide, "
+             f"etiqueta: {q(fecha + ' · ' + dominio)}}}"),
+        ]
+        cab = "config:\n  motor: animado\n"
+    else:
+        escenas = [
+            (f"{marcador}Gancho: por qué esto le importa a quien empieza en IA o datos.",
+             f"{{tipo: titulo, texto: {q(f'NOTICIA DE {tema}')}}}"),
+            (f"{marcador}Qué pasó, en dos frases simples. Base: {base}", f"{{tipo: titulo, texto: {q('QUÉ PASÓ')}}}"),
+            (f"{marcador}Qué significa para ti: un ejemplo concreto y un consejo para principiantes.",
+             f"{{tipo: titulo, texto: {q('QUÉ HAGO YO')}}}"),
+            (cierre, f"{{tipo: lista, texto: {q('FUENTE')}, items: [{q(n['fuente'])}, {q(fecha)}, {q(dominio)}]}}"),
+        ]
+        cab = ""
+    cuerpo = "".join(f"  - texto: {q(t)}\n    tarjeta: {tj}\n" for t, tj in escenas)
+    return cabecera + cab + "escenas:\n" + cuerpo
 
 
 def descripcion_publicacion(fuente: dict) -> str:
@@ -365,6 +403,8 @@ def registrar_cli(sub) -> None:
     f.add_argument("id")
     g = s.add_parser("guion", help="crea guiones/borradores/<id>.yml desde una noticia")
     g.add_argument("id")
+    g.add_argument("--motor", choices=["animado", "estatico"], default="animado",
+                   help="animado (por defecto, docs/escenas.md) o estatico (tarjetas fijas)")
     d = s.add_parser("descartar", help="oculta una noticia")
     d.add_argument("id")
     fu = s.add_parser("fuentes", help="lista las fuentes")
@@ -417,7 +457,7 @@ def ejecutar(a) -> int:
             print(f"{destino} ya existe", file=sys.stderr)
             return 1
         destino.parent.mkdir(parents=True, exist_ok=True)
-        destino.write_text(borrador_guion(noticia), encoding="utf-8")
+        destino.write_text(borrador_guion(noticia, a.motor), encoding="utf-8")
         noticia["estado"] = "usada"
         guardar_banco(banco)
         print(f"Creado {destino}. Reescribe lo marcado [REVISAR] y corre: python -m videoia crear {destino}")

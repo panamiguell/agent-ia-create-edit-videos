@@ -58,7 +58,7 @@ def cargar_guion(ruta: Path) -> Guion:
                 raise GuionError(
                     f"{ruta}: escena {i}: tarjeta.tipo debe ser uno de {sorted(TIPOS_ANIMADOS)}"
                 )
-        if "[REVISAR]" in texto:
+        if "[REVISAR]" in texto or "[REVISAR]" in str(tarjeta):
             raise GuionError(f"{ruta}: la escena {i} aún tiene la marca [REVISAR]: reescríbela antes de crear el video")
         audio = Path(e["audio"]) if e.get("audio") else None
         if audio and not audio.is_absolute():
