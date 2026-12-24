@@ -22,7 +22,7 @@ Primero un MVP que saque videos, luego mejoras por iteraciones pequeñas.
 - [ ] Música de fondo con bajada automática bajo la voz (ducking).
 - [x] Movimiento en las escenas sin encarecer el render: motor `animado` (docs/escenas.md), ~0,5 s de render por segundo de video.
 - [ ] Más escenas: línea de tiempo, tabla que se llena, comparación lado a lado, objetos 3D propios (reutilizables).
-- [ ] Avatar como capa dentro del motor animado (hoy: `python -m avatar overlay` sobre el video terminado).
+- [x] Avatar como capa dentro del motor animado (`config: {avatar: {activo: true}}`, docs/escenas.md#avatar).
 - [ ] Plantillas de guion por tipo de video: tutorial, mito vs realidad, "aprende X en 60 s".
 
 ## Después (v0.3+)
